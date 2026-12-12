@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_MODELS, createProviders } from "./providers";
+
+describe("createProviders", () => {
+  it("orders Gemini before Groq with default models", () => {
+    const providers = createProviders({ GEMINI_API_KEY: "g", GROQ_API_KEY: "q" });
+    expect(providers.map((p) => [p.name, p.modelId])).toEqual([
+      ["gemini", DEFAULT_MODELS.gemini],
+      ["groq", DEFAULT_MODELS.groq],
+    ]);
+  });
+
+  it("keeps Gemini thinking minimal so reasoning doesn't eat the answer budget", () => {
+    const [gemini] = createProviders({ GEMINI_API_KEY: "g" });
+    expect(gemini?.providerOptions).toEqual({
+      google: { thinkingConfig: { thinkingLevel: "minimal" } },
+    });
+  });
+
+  it("skips providers without a key and honours model overrides", () => {
+    const providers = createProviders({ GROQ_API_KEY: "q", GROQ_MODEL: "custom-model" });
+    expect(providers.map((p) => [p.name, p.modelId])).toEqual([["groq", "custom-model"]]);
+  });
+
+  it("returns no providers when no keys are set", () => {
+    expect(createProviders({})).toEqual([]);
+  });
+});
