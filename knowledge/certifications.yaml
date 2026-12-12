@@ -1,0 +1,12 @@
+- id: cert-azure-fundamentals
+  name: "Microsoft Certified: Azure Fundamentals"
+  issuer: Microsoft
+- id: cert-restful-web-api
+  name: RESTful Web API - The Complete Guide
+  issuer: Udemy
+- id: cert-j2ee-microservices
+  name: Cross skill Training in J2EE and Microservices
+  issuer: BJIT Academy
+- id: cert-soft-skills
+  name: "Empowering Success: Mastering Soft Skills for Thriving in the Modern Workplace"
+  issuer: Bangladesh Skill Development Institute and BJIT Academy

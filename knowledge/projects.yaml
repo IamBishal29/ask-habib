@@ -1,0 +1,155 @@
+- id: proj-shopassist
+  name: ShopAssist
+  context: Personal project
+  summary: AI support assistant that answers customer questions about products, orders, and store
+    policies for an online shop using a FastAPI backend, LLM APIs with structured prompts, and a
+    React chat interface.
+  tech:
+    - Python
+    - FastAPI
+    - LLM APIs
+    - RAG
+    - LLM Prompt Engineering
+    - React
+    - TypeScript
+    - Docker
+    - GitHub Actions
+    - Claude Code
+- id: proj-job-scout-ai
+  name: Job Scout AI
+  context: Personal project
+  summary: Automation tool that collects jobs daily from 6 sources, removes duplicates, scores each
+    job against a CV using an LLM, drafts cover letters, tracks applications in a web dashboard, and
+    emails a daily digest.
+  tech:
+    - Python 3.12
+    - LLM APIs
+    - LLM Prompt Engineering
+    - REST APIs
+    - RSS/XML
+    - Streamlit
+    - SQLite
+    - Gmail SMTP
+    - httpx
+    - pytest
+    - GitHub Actions
+    - Claude Code
+- id: proj-manmen-kaigio
+  name: Manmen KAIGIO
+  context: BJIT Limited project
+  summary: AI-powered video conferencing solution featuring intelligent participant tracking,
+    automatic framing, and multi-person screen splitting.
+  tech:
+    - WinForm
+    - OpenCvSharp
+    - C#
+    - C++
+- id: proj-gcc-mealkun
+  name: GCC Mealkun
+  context: BJIT Limited client project
+  summary: Enterprise school meal and cafeteria management system developed for GCC Corporation to
+    support efficient and scalable meal management operations.
+  tech:
+    - Java
+    - Spring Boot
+    - Spring Data JPA
+    - RESTful API
+    - JWT
+    - OAuth 2.0
+    - PostgreSQL
+    - AWS Lambda
+    - Amazon S3
+    - Amazon EC2
+    - Amazon DynamoDB
+    - Jenkins
+    - Dozzle
+- id: proj-rakuten-drone
+  name: Rakuten Drone
+  context: BJIT Limited client project
+  summary: Autonomous aerial logistics platform developed in Japan to deliver consumer goods, food,
+    and emergency supplies to remote areas and high-rise residential communities.
+  tech:
+    - Microservice Architecture
+    - Web API
+    - JWT
+    - OAuth 2.0
+    - Azure
+    - AKS
+    - SignalR
+    - Redis
+    - SQL Server
+    - C#
+    - .NET
+    - Entity Framework Core
+- id: proj-hishab
+  name: Hishab
+  context: Personal project
+  summary: Multi-tenant SaaS back office for Facebook and Instagram sellers in Bangladesh, covering
+    quick order entry, customer history, one-click courier booking, shipment status sync, and PDF
+    shipping labels and invoices.
+  tech:
+    - C#
+    - ASP.NET Core Web API (.NET 10)
+    - Entity Framework Core
+    - PostgreSQL
+    - Hangfire
+    - React
+    - TypeScript
+    - TanStack Query
+    - React Hook Form
+    - Tailwind CSS
+    - xUnit
+    - Testcontainers
+    - Vitest
+    - React Testing Library
+    - Docker
+    - GitHub Actions
+- id: proj-densan-reams
+  name: Densan Reams
+  context: BJIT Limited client project
+  summary: Regional Administration Management Information system modernization supporting resident
+    records, taxation, welfare, and local government operations across Japan.
+  tech:
+    - Modular monolith Architecture
+    - ASP.NET Blazor
+    - C#
+    - PostgreSQL
+- id: proj-densan-pharma-inventory
+  name: Densan Pharmaceuticals Inventory System
+  context: BJIT Limited client project
+  summary: Modernization of a legacy VB 6.0 inventory management system to ASP.NET MVC, preserving
+    core business functionality while transitioning to a web platform.
+  tech:
+    - Modular monolith Architecture
+    - ASP.NET MVC
+    - PostgreSQL
+- id: proj-ikinari-pdf
+  name: IKINARI PDF
+  context: BJIT Limited project
+  summary: PDF creation, editing, and conversion software suite for individual users and
+    small-to-medium enterprises in Japan as a cost-effective alternative to Adobe Acrobat.
+  tech:
+    - C++
+    - C#
+    - Windows Forms
+    - .NET 4.5.2
+- id: proj-talentlens
+  name: TalentLens
+  context: BJIT Limited project
+  summary: AI-powered candidate screening and interview web portal that parses CVs, scores candidates
+    against job descriptions using LLM prompts, and generates tailored interview questions.
+  tech:
+    - Next.js
+    - React
+    - TypeScript
+    - Python
+    - FastAPI
+    - MongoDB
+    - LLM APIs
+    - LLM Prompt Engineering
+    - JWT
+    - AWS EC2
+    - Amazon S3
+    - AWS Lambda
+    - Docker
+    - GitHub Actions

@@ -1,0 +1,83 @@
+- id: exp-bjit-2021
+  company: BJIT Limited
+  role: Principal Software Engineer
+  location: Dhaka, Bangladesh
+  start: 2021-04
+  end: present
+  summary: Led and mentored engineering teams, managed technical project delivery for international
+    enterprise clients, and architected scalable backend microservices, cloud deployments, and AI
+    integrations.
+  highlights:
+    - Contributing to an in-house AI platform at BJIT that automates the software development
+      lifecycle, from requirement documents to production-ready software.
+    - Led and mentored a team of 10+ engineers for 3.5 years, setting coding standards, conducting
+      code reviews, and turning client requirements into scoped sprint plans.
+    - Managed multiple .NET and backend projects for international clients from planning to
+      delivery, acting as the main technical point of contact for stakeholders.
+    - Built backend services and 50+ RESTful API endpoints using C#, ASP.NET Core, Java (Spring
+      Boot), Python (Flask, FastAPI), and Node.js.
+    - Reduced repetitive engineering effort by approximately 40% by defining AI-assisted development
+      practices and integrating AI tools for code generation, documentation, testing, and migration.
+    - Modernized 2 legacy applications (VB 6.0 and .NET Framework) into SaaS solutions using ASP.NET
+      Core, ASP.NET MVC, Spring Boot, and Blazor, improving performance by 50–70% and reducing bug
+      tickets from 30+ to 1-5 within 6 months.
+    - Improved backend API response time by 50-60% by optimizing databases (SQL Server, PostgreSQL,
+      MongoDB, DynamoDB) through indexing, sharding, and Redis caching.
+    - Built and deployed cloud solutions and microservices on AWS (Lambda, S3, EC2, DynamoDB) and
+      Azure (including Azure Kubernetes Service), securing APIs with JWT and OAuth 2.0.
+    - Built event-driven integrations in production with Apache Kafka, handling retries, dead-letter
+      queues, event ordering, and idempotency.
+    - Owned production releases for international enterprise clients for 3 years through CI/CD
+      pipelines (Azure DevOps, GitHub Actions, Jenkins, TeamCity) and carried a 24/7 on-call
+      rotation with Datadog and CloudWatch.
+    - Designed and implemented comprehensive Unit tests and BAT, achieving 90% test coverage and
+      reducing production issues by 40%.
+  tech:
+    - C#
+    - ASP.NET Core
+    - ASP.NET MVC
+    - Blazor
+    - Java
+    - Spring Boot
+    - Python
+    - FastAPI
+    - Flask
+    - Node.js
+    - C++
+    - OpenCvSharp
+    - Windows Forms
+    - PostgreSQL
+    - SQL Server
+    - MongoDB
+    - Amazon DynamoDB
+    - SQLite
+    - Redis
+    - Apache Kafka
+    - AWS
+    - Microsoft Azure
+    - AKS
+    - Docker
+    - Kubernetes
+    - Jenkins
+    - GitHub Actions
+    - Azure DevOps
+    - TeamCity
+    - JWT
+    - OAuth 2.0
+    - Datadog
+    - CloudWatch
+- id: exp-genweb2-2018
+  company: Genweb2 Limited
+  role: Junior Software Engineer
+  location: Dhaka, Bangladesh
+  start: 2018-05
+  end: 2020-12
+  summary: Contributed as a Junior Software Engineer developing web applications and backend components.
+  highlights:
+    - Developed software applications and supported backend feature delivery for clients.
+  tech:
+    - C#
+    - Java
+    - JavaScript
+    - SQL Server
+    - MySQL

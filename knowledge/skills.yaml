@@ -1,0 +1,103 @@
+- id: skill-languages
+  category: Programming Languages
+  items:
+    - C#
+    - Python
+    - Java
+    - JavaScript
+    - TypeScript
+    - C++
+- id: skill-backend
+  category: Backend & APIs
+  items:
+    - ASP.NET Core
+    - ASP.NET MVC
+    - ASP.NET Web API
+    - Blazor
+    - .NET Framework
+    - Spring Boot
+    - Spring MVC
+    - Spring Data JPA
+    - FastAPI
+    - Flask
+    - Node.js
+    - NestJS
+    - RESTful API
+    - Microservices
+    - Event-Driven Architecture
+    - Apache Kafka
+    - WCF
+    - SignalR
+    - JWT
+    - OAuth 2.0
+- id: skill-ai
+  category: AI & Data
+  items:
+    - LLM APIs
+    - Prompt Engineering
+    - RAG
+    - Vector Database
+    - AI Agents
+    - Claude Code
+    - AI Coding Tools
+    - n8n
+    - AI Automation
+    - Business Process Automation
+- id: skill-databases
+  category: Databases
+  items:
+    - PostgreSQL
+    - SQL Server
+    - MySQL
+    - MongoDB
+    - Amazon DynamoDB
+    - SQLite
+    - Redis
+    - Entity Framework Core
+    - ADO.NET
+    - LINQ
+- id: skill-cloud-devops
+  category: Cloud & DevOps
+  items:
+    - Microsoft Azure
+    - AKS
+    - Amazon AWS (Lambda, S3, EC2, DynamoDB, CloudWatch)
+    - Docker
+    - Kubernetes
+    - Jenkins
+    - GitHub Actions
+    - Azure DevOps
+    - TeamCity
+    - IIS
+    - CI/CD Pipelines
+    - Datadog
+- id: skill-frontend-desktop
+  category: Frontend & Desktop
+  items:
+    - React
+    - Next.js
+    - Angular
+    - Streamlit
+    - TanStack Query
+    - Tailwind CSS
+    - Windows Forms
+    - WPF
+- id: skill-testing
+  category: Testing
+  items:
+    - Unit Testing
+    - xUnit
+    - NUnit
+    - pytest
+- id: skill-practices
+  category: Practices
+  items:
+    - Technical Leadership
+    - Project Management
+    - Agile/Scrum
+    - Kanban
+    - Sprint Planning
+    - Release Management
+    - Client Communication
+    - Clean Architecture
+    - SOLID Principles
