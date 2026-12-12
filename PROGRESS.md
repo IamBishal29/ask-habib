@@ -1,11 +1,12 @@
 # Progress
 
 ## Current
-- Milestone: M1 Knowledge base (last issue; M2 next)
-- Issue: #6 Reviewed knowledge base and CV PDF (PR open, waiting for review)
-- Branch: `feat/6-knowledge-base`
-- Next step: Syed merges the #6 PR; then `/next-task` starts M2 with #7 (LLM provider
-  interface). Before #7: Groq API key in `.env.local`
+- Milestone: M2 Grounded chat API (M1 done)
+- Issue: #7 LLM provider interface (PR open, waiting for review)
+- Branch: `feat/7-llm-providers`
+- Next step: Syed merges the #7 PR and updates the commented `GROQ_MODEL` line in
+  `.env.example` to `qwen/qwen3.8-27b` (Claude is blocked from `.env.*`); then
+  `/next-task` starts #8 (chat system prompt v1)
 
 ## Done
 - Plan agreed (docs/PRD.md): Next.js on Vercel Hobby, Gemini Flash + Groq fallback,
@@ -24,6 +25,10 @@
 - #6: real ingest with gemini-3.5-flash (no schema issues), reviewed knowledge base
   committed: 31 sections, ~2,400 tokens; project `context` field added; public CV PDF
   `public/Syed_Ahasan_Habib_CV.pdf` (AI Engineer variant, metadata checked)
+- #7: `lib/llm`: provider adapters (Gemini `gemini-3.5-flash` with minimal thinking,
+  Groq `qwen/qwen3.8-27b`), `withFallback` policy (15 s timeout, retry once on 5xx,
+  fallback on 429/timeout/other), `streamCompletion` (fallback only before first token),
+  content-free logging; SDK default `onError` silenced (it logged request bodies)
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -41,6 +46,8 @@
   project contexts: BJIT client (Rakuten Drone, GCC Mealkun, Densan Reams, Densan Pharma
   Inventory), BJIT (IKINARI PDF, Manmen KAIGIO, TalentLens), personal (ShopAssist, Job
   Scout AI, Hishab); Genweb2 kept as-is; public CV = AI Engineer variant
+- #7: Groq fallback model `qwen/qwen3.8-27b` (Llama 3.3 retired; gpt-oss reasoning tokens
+  eat the budget); KB budget revised to max 5,000 / warn 4,000 (Groq free = 8,000 TPM)
 
 ## Decisions waiting for Syed
 - Create free accounts/keys: Gemini (AI Studio), Groq, Upstash, Vercel (sign in with GitHub)
@@ -53,3 +60,4 @@
 - 2026-12-12: #3 merged; #4 renderer and budget PR opened
 - 2026-12-12: #4 merged; #5 ingest PR opened
 - 2026-12-12: #5 merged; #6 reviewed knowledge base PR opened
+- 2026-12-12: #6 merged (M1 done); #7 LLM provider interface PR opened
