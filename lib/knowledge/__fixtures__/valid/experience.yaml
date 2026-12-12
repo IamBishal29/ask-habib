@@ -1,0 +1,13 @@
+- id: exp-acme-2021
+  company: Acme Corp
+  role: Senior Developer
+  start: 2021-03
+  end: present
+  highlights:
+    - Cut API latency by 40%.
+  tech: [C#, ASP.NET Core]
+- id: exp-globex-2018
+  company: Globex
+  role: Developer
+  start: 2018
+  end: 2021-02
