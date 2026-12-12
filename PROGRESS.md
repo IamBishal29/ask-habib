@@ -2,10 +2,9 @@
 
 ## Current
 - Milestone: kickoff (before M1)
-- Issue: none yet (backlog drafted, waiting for Syed's approval before creating issues)
+- Issue: none yet; backlog created: issues #3-#25 in milestones M1-M5 (M1 = #3-#6)
 - Branches: `docs/kickoff-architecture` (PR open), `chore/kickoff-scaffold` (PR open)
-- Next step: Syed reviews and merges both kickoff PRs and approves the backlog; then
-  Claude creates labels, milestones M1-M5 and issues, and `/next-task` starts M1 #1
+- Next step: Syed reviews and merges PRs #1 and #2; then `/next-task` starts #3
 
 ## Done
 - Plan agreed (docs/PRD.md): Next.js on Vercel Hobby, Gemini Flash + Groq fallback,
@@ -30,4 +29,4 @@
 
 ## Log
 - 2026-12-12: PRD and agent kit created
-- 2026-12-12: kickoff: architecture, ADRs, scaffold, CI; backlog drafted
+- 2026-12-12: kickoff: architecture, ADRs, scaffold, CI; labels, milestones and issues #3-#25 created
