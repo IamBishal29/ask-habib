@@ -1,0 +1,4 @@
+- id: proj-widget
+  name: Widget Tracker
+  summary: Tracks widgets.
+  tech: [TypeScript]
