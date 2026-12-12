@@ -6,7 +6,8 @@ LLMs read and bill in **tokens**, pieces of words. For English, 1 token is about
 characters. Context windows, free-tier limits and costs are all counted in tokens.
 
 A **context budget** is the most tokens we allow one part of the prompt to use. Ours: the
-rendered knowledge base may use at most **8,000 tokens**, with a warning above 6,000
+rendered knowledge base may use at most **5,000 tokens**, with a warning above 4,000
+(revised down from 8,000 in #7, after measuring Groq's real limit of 8,000 tokens/minute)
 (ADR 0002).
 
 **Analogy:** a suitcase with a weight limit. Gemini is a huge suitcase, but the backup
@@ -20,9 +21,9 @@ flowchart LR
     L --> R[renderKnowledgeContext<br/>deterministic Markdown]
     R --> E["estimateTokens<br/>ceil(chars / 4)"]
     E --> C{checkBudget}
-    C -->|≤ 6,000| OK[ok]
-    C -->|6,001-8,000| W[warn in test output]
-    C -->|> 8,000| F[CI fails]
+    C -->|≤ 4,000| OK[ok]
+    C -->|4,001-5,000| W[warn in test output]
+    C -->|> 5,000| F[CI fails]
 ```
 
 ## Why we did it this way

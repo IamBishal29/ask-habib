@@ -1,6 +1,6 @@
 # 0002. Full-context grounding instead of RAG
 
-- Status: accepted
+- Status: accepted (budget revised 2026-12-12 in #7, see "Revision")
 - Date: 2026-12-12
 - Deciders: Syed Ahasan Habib
 
@@ -26,19 +26,27 @@ cites IDs and the server keeps only IDs that exist.
 
 | Item | Budget |
 | --- | --- |
-| Knowledge base (rendered prompt context) | **at most 8,000 tokens** (CI fails above this) |
-| Warning threshold | 6,000 tokens (test prints a warning) |
+| Knowledge base (rendered prompt context) | **at most 5,000 tokens** (CI fails above this) |
+| Warning threshold | 4,000 tokens (test prints a warning) |
 | System prompt instructions | about 1,000 tokens |
 | Conversation history | last 6 turns, cut to about 1,500 tokens |
 | Max output | 600 tokens (chat), 900 tokens (JD match) |
-| **Total per request** | **about 11,000 tokens** |
+| **Total per request** | **about 8,000 tokens** |
 
-Why 8,000 and not more: Gemini Flash has a context window of a million tokens or more, so
+Why 5,000 and not more: Gemini Flash has a context window of a million tokens or more, so
 Gemini is not the limit. The **Groq fallback** is: Groq's free tier limits **tokens per
-minute** per model (around 6,000-12,000 TPM for the larger models when this was written).
-A request far above that would fail just when we need the fallback. The budget keeps one
-full request within the fallback's per-minute allowance. Check the current limits in the
-Groq console during M2; if they changed, update this ADR and the test constant together.
+minute** per model. A request above that would fail just when we need the fallback, so the
+budget keeps one full request within the fallback's per-minute allowance.
+
+### Revision (2026-12-12, issue #7)
+
+The first version set 8,000 / 6,000, assuming Groq allowed 6,000-12,000 TPM. Measured from
+Groq's `x-ratelimit-limit-tokens` header in #7: **8,000 TPM** for every free chat model
+(`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`). A full 11,000-token
+request would not fit, so the budget is now 5,000 (warn 4,000) and a full request is about
+8,000 tokens. The reviewed knowledge base is about 2,400 tokens, so this leaves room to
+grow. Re-measure if Groq's limits change, and update this ADR and
+`lib/knowledge/budget.ts` together.
 
 Measuring: the test renders the knowledge-base context exactly as the prompt uses it and
 estimates tokens as `ceil(characters / 4)`, which is a little high for English text.
