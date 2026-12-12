@@ -136,7 +136,8 @@
 - id: proj-talentlens
   name: TalentLens
   context: BJIT Limited project
-  summary: AI-powered candidate screening and interview web portal that parses CVs, scores candidates
+  summary:
+    AI-powered candidate screening and interview web portal that parses CVs, scores candidates
     against job descriptions using LLM prompts, and generates tailored interview questions.
   tech:
     - Next.js
