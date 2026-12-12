@@ -94,7 +94,17 @@ Never read, print or commit `.env*` files, tokens or keys. Put placeholders in
 `.env.example`.
 
 ## Project facts (filled in by /kickoff)
-- Setup: (kickoff fills in)
-- Run: (kickoff fills in)
-- Test: (kickoff fills in)
-- Lint: (kickoff fills in)
+- Stack: Next.js 16 (App Router) + React 19, TypeScript strict, Tailwind 4, shadcn/ui
+  (base-nova, Base UI), pnpm, Node 22.18+ (CI uses Node 24). Next 16 differs from older
+  docs: read `node_modules/next/dist/docs/` before using a Next API (see `AGENTS.md`).
+- Setup: `pnpm install`, `cp .env.example .env.local` and add keys;
+  `pnpm exec playwright install chromium` once for e2e.
+- Run: `pnpm dev` (http://localhost:3000); `pnpm build && pnpm start` for production.
+- Test: `pnpm test` (Vitest, `**/*.test.ts`), `pnpm test:e2e` (Playwright, `e2e/`,
+  desktop + 360 px), `pnpm evals` (real LLM, manual only).
+- Lint: `pnpm lint`, `pnpm format:check` (Markdown is excluded from Prettier),
+  `pnpm typecheck` (`next typegen && tsc --noEmit`).
+- Contact details allowed on the site: email, LinkedIn, GitHub, city/country, phone
+  (decided 2026-12-12). Still never national ID or salary.
+- Settled at kickoff: custom TypeScript eval script (not promptfoo); no Cloudflare
+  Turnstile (rate limits only); Syed works 5+ hours/day.
