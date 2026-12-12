@@ -1,4 +1,5 @@
 - id: proj-widget
   name: Widget Tracker
+  context: Personal project
   summary: Tracks widgets.
   tech: [TypeScript]

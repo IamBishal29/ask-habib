@@ -65,6 +65,8 @@ export const experienceSchema = z
 export const projectSchema = z.strictObject({
   id: sectionId("proj"),
   name: text,
+  /** Where or for whom it was built, e.g. "BJIT Limited client project" or "Personal project". */
+  context: text.optional(),
   role: text.optional(),
   period: text.optional(),
   summary: text,

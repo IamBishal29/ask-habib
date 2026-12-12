@@ -23,6 +23,7 @@ Period: 2018 to 2021-02
 ## Projects
 
 ### [proj-widget] Widget Tracker
+Context: Personal project
 Summary: Tracks widgets.
 Tech: TypeScript
 

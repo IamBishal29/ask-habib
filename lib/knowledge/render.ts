@@ -37,6 +37,7 @@ export function renderKnowledgeContext(kb: KnowledgeBase): string {
   );
   group(blocks, "Projects", kb.projects, (p) =>
     section(3, p.id, p.name, [
+      field("Context", p.context),
       field("Role", p.role),
       field("Period", p.period),
       field("Summary", p.summary),
