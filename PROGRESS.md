@@ -2,10 +2,10 @@
 
 ## Current
 - Milestone: M1 Knowledge base
-- Issue: #3 Knowledge-base schema and loader (PR open, waiting for Syed's review)
-- Branch: `feat/3-knowledge-schema`
-- Next step: Syed merges the #3 PR; then `/next-task` starts #4 (prompt-context
-  renderer and token-budget test)
+- Issue: #4 Prompt-context renderer and token-budget test (PR open, waiting for review)
+- Branch: `feat/4-context-budget`
+- Next step: Syed merges the #4 PR; then `/next-task` starts #5 (ingest script). Before
+  #5: put source CVs in `knowledge/source/`
 
 ## Done
 - Plan agreed (docs/PRD.md): Next.js on Vercel Hobby, Gemini Flash + Groq fallback,
@@ -16,6 +16,8 @@
   tokens), 0003 (Gemini + Groq, no billing); learning note 00-how-we-work
 - #3: Zod schema (strict, prefixed IDs; certifications, languages, awards optional),
   loader skipping drafts, notes as Markdown + front matter; `yaml` + `zod` added
+- #4: deterministic Markdown renderer with `[id]` markers, budget constants
+  (warn 6,000 / max 8,000), real-KB budget test (skips until #6)
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -37,3 +39,4 @@
 - 2026-12-12: PRD and agent kit created
 - 2026-12-12: kickoff: architecture, ADRs, scaffold, CI; labels, milestones and issues #3-#25 created
 - 2026-12-12: kickoff PRs #1, #2 merged; #3 schema and loader PR opened
+- 2026-12-12: #3 merged; #4 renderer and budget PR opened
