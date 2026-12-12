@@ -4,9 +4,9 @@
  */
 export const KNOWLEDGE_TOKEN_BUDGET = {
   /** Above this, the budget test prints a warning. */
-  warn: 6_000,
-  /** Above this, CI fails: one full request must fit the fallback provider's TPM limit. */
-  max: 8_000,
+  warn: 4_000,
+  /** Above this, CI fails: one full request must fit Groq's 8,000 tokens/minute limit. */
+  max: 5_000,
 } as const;
 
 /**

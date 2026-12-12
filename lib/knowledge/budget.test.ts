@@ -12,13 +12,13 @@ describe("estimateTokens", () => {
 
 describe("checkBudget", () => {
   it("matches ADR 0002", () => {
-    expect(KNOWLEDGE_TOKEN_BUDGET).toEqual({ warn: 6000, max: 8000 });
+    expect(KNOWLEDGE_TOKEN_BUDGET).toEqual({ warn: 4000, max: 5000 });
   });
 
   it("is ok up to the warning threshold, warns up to the max, then fails", () => {
-    expect(checkBudget(6000)).toBe("ok");
-    expect(checkBudget(6001)).toBe("warn");
-    expect(checkBudget(8000)).toBe("warn");
-    expect(checkBudget(8001)).toBe("over");
+    expect(checkBudget(4000)).toBe("ok");
+    expect(checkBudget(4001)).toBe("warn");
+    expect(checkBudget(5000)).toBe("warn");
+    expect(checkBudget(5001)).toBe("over");
   });
 });

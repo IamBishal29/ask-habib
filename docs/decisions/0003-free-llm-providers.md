@@ -13,13 +13,15 @@ later" costs us that visit.
 
 ## Decision
 
-- **Primary: Google Gemini Flash** (free tier via Google AI Studio). Large context
-  window, good instruction following, fast. The model name comes from the environment
-  (`GEMINI_MODEL`, default set in `lib/llm`), so moving to a newer Flash model needs no
-  code change.
-- **Fallback: Groq** (free plan), a Llama-class open-weights model
-  (`GROQ_MODEL`, default `llama-3.3-70b-versatile` or the current recommended
-  equivalent). Very fast inference and a separate quota.
+- **Primary: Google Gemini Flash** (free tier via Google AI Studio), default
+  `gemini-3.5-flash`. Large context window, good instruction following. The model name
+  comes from the environment (`GEMINI_MODEL`), so moving to a newer Flash model needs no
+  code change. **Thinking is set to `minimal`**: measured in #7, default thinking used 286
+  of 300 output tokens on reasoning (answers cut off) and delayed the first token.
+- **Fallback: Groq** (free plan), default `qwen/qwen3.8-27b` (`GROQ_MODEL`). Very fast
+  (first token about 0.2 s) and a separate quota. Chosen in #7: Groq had retired Llama 3.3;
+  the gpt-oss models are reasoning models whose hidden reasoning tokens eat the answer budget.
+  Free limits measured: 8,000 tokens/minute, 1,000 requests/day.
 - **No billing accounts** on either project. With no billing account, the free tier
   cannot be charged: hitting the limit returns 429, not an invoice.
 - Both behind one `LlmProvider` interface in `lib/llm`, built on the Vercel AI SDK
@@ -31,9 +33,9 @@ later" costs us that visit.
 | --- | --- |
 | Temperature | 0.2 |
 | Max output tokens | 600 chat / 900 JD match |
-| Timeout | 15 s to first token |
-| Retry | 1 retry on 5xx, same provider |
-| Fallback | Gemini 429, 5xx after the retry, or timeout -> Groq |
+| Timeout | 15 s to first token (Gemini free tier measured 0.9-17 s, so this triggers sometimes) |
+| Retry | 1 retry on 5xx or network error, same provider; SDK retries off (`maxRetries: 0`) |
+| Fallback | Gemini 429, 5xx after the retry, timeout or any other error -> Groq; only before the first token |
 | Both fail | Friendly "AI is busy" message with a `/resume` link |
 | Logging | provider, model, input/output tokens, latency, outcome; never message content or IP |
 
