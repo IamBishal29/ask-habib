@@ -1,0 +1,30 @@
+# Dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.vercel/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Raw source CVs: private, never committed
+knowledge/source/*
+!knowledge/source/README.md
+
+# Eval reports
+evals/reports/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+*.log
