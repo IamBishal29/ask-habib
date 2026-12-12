@@ -28,3 +28,6 @@ evals/reports/
 Thumbs.db
 .idea/
 *.log
+
+# Unreviewed ingest drafts may contain personal data: never committed
+knowledge/*.draft.*
