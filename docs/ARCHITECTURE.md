@@ -1,0 +1,160 @@
+# AskHabib architecture
+
+As of 2026-12-12. Scope comes from [PRD.md](PRD.md); decisions are recorded in
+[decisions/](decisions/).
+
+## In one paragraph
+
+One Next.js (App Router) TypeScript app on Vercel Hobby serves both the chat UI and the
+API route handlers. Each chat request passes rate limiting and input guardrails, then
+the **whole reviewed knowledge base** goes into the system prompt (full-context
+grounding, no vector database, [ADR 0002](decisions/0002-full-context-not-rag.md)). The
+answer streams from Gemini Flash, falling back to Groq on 429/5xx
+([ADR 0003](decisions/0003-free-llm-providers.md)). When the stream ends, the server checks
+the cited section IDs and every number in the answer against the knowledge base, then
+sends those results as a final event.
+
+## Components
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        UI[Chat UI<br/>streaming Markdown, citation chips,<br/>suggested questions]
+        JDUI[JD match page]
+        RES[/resume static page/]
+    end
+
+    subgraph "Next.js app on Vercel"
+        CHAT[app/api/chat]
+        JD[app/api/jd-match]
+        subgraph lib
+            KN[lib/knowledge<br/>load + Zod validate,<br/>section IDs]
+            GR[lib/guardrails<br/>scope guard, injection,<br/>citations, number check]
+            LLM[lib/llm<br/>provider interface<br/>Vercel AI SDK]
+            RL[lib/ratelimit]
+        end
+        PR[prompts/*.md<br/>versioned]
+        KB[(knowledge/*.yaml, *.md<br/>reviewed, committed)]
+    end
+
+    GEM[Gemini Flash<br/>free tier]
+    GROQ[Groq<br/>free tier]
+    UP[(Upstash Redis<br/>free tier)]
+
+    UI --> CHAT
+    JDUI --> JD
+    RES --> KN
+    CHAT --> RL
+    JD --> RL
+    RL --> UP
+    CHAT --> GR
+    JD --> GR
+    GR --> KN
+    CHAT --> LLM
+    JD --> LLM
+    LLM --> PR
+    KN --> KB
+    LLM -->|primary| GEM
+    LLM -->|fallback on 429/5xx| GROQ
+```
+
+| Module | Responsibility | Tested with |
+| --- | --- | --- |
+| `lib/knowledge` | Load `knowledge/` at build/boot, validate with Zod, expose sections by ID, render the prompt context | Vitest: schema, token budget |
+| `lib/llm` | One `LlmProvider` interface over the Vercel AI SDK; Gemini primary, Groq fallback; timeout, one retry on 5xx, usage logging | Vitest with a fake provider |
+| `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
+| `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
+| `prompts/` | System prompts as Markdown files with a version header | Evals |
+| `app/api/*` | Route handlers: validate body (Zod), orchestrate, stream | Route tests with a fake LLM |
+
+## Chat request flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant R as /api/chat
+    participant RL as Rate limiter (Upstash)
+    participant G as Guardrails
+    participant L as lib/llm
+    participant GM as Gemini
+    participant GQ as Groq
+
+    B->>R: POST {messages}
+    R->>R: Zod validate body (400 on error)
+    R->>RL: check per-IP + global cap
+    alt over limit
+        RL-->>R: blocked
+        R-->>B: 429 friendly message + /resume link
+    end
+    R->>G: scope guard + injection check on last user message
+    alt out of scope (salary, ID, personal, off-topic)
+        G-->>R: decline
+        R-->>B: polite refusal + contact (no LLM call)
+    end
+    R->>L: system prompt + full knowledge base + messages
+    L->>GM: stream (timeout, temperature 0.2, max tokens)
+    alt Gemini 429 / 5xx / timeout
+        L->>GQ: same request (fallback)
+        alt Groq also fails
+            L-->>R: both down
+            R-->>B: "AI is busy" + /resume link
+        end
+    end
+    L-->>R: text stream + section IDs
+    R-->>B: stream answer text
+    R->>G: validate citations (keep known IDs) + number check
+    alt unknown number found
+        G->>L: regenerate once
+        Note over G,L: still unknown, so answer with a caveat
+    end
+    R-->>B: final event {citations, checks}
+    R->>R: log provider, tokens, latency (no personal data)
+```
+
+Why the number check runs after streaming: the user sees text immediately; the final
+event can mark the answer as checked, add a caveat, or replace it after one regeneration.
+The details (replace vs. caveat in the UI) are settled in the M2 issue.
+
+## JD match flow
+
+Same pipeline as chat with a different prompt (`prompts/jd-match.md`) and a structured
+output: `{ matches[], gaps[], citations[] }`. Every match must cite a section ID that
+exists; a match without a valid citation is moved to "not evidenced".
+
+## Ingest flow (offline, on Syed's machine)
+
+```mermaid
+flowchart LR
+    SRC[knowledge/source/<br/>PDF, DOCX, MD<br/>git-ignored] --> ING[pnpm ingest<br/>scripts/ingest.ts]
+    ING --> RED[Redact: national ID,<br/>salary, then report<br/>what was dropped]
+    RED --> DRAFT[knowledge/*.draft.yaml]
+    DRAFT --> REV{Syed reviews<br/>and corrects}
+    REV -->|rename to reviewed| KB[knowledge/*.yaml, *.md]
+    KB --> VAL[Zod schema +<br/>token-budget test in CI]
+    VAL --> APP[Bundled into the app]
+```
+
+- Ingest never runs at request time and never runs in CI.
+- Only reviewed files (no `.draft.` in the name) are loaded at runtime.
+- The token-budget test fails CI if the knowledge base grows past the budget in
+  [ADR 0002](decisions/0002-full-context-not-rag.md).
+
+## Cross-cutting rules
+
+- **Secrets**: LLM and Redis keys exist only as server environment variables (Vercel
+  project settings, GitHub Actions secrets for evals). Nothing with `NEXT_PUBLIC_`.
+- **Privacy**: no national ID or salary data anywhere. Contact details shown on the site:
+  email, LinkedIn, GitHub, city/country and phone (Syed's decision, 2026-12-12).
+- **Logs**: provider, model, token usage, latency and outcome only. The question log
+  stores question text without IP or identifiers.
+- **Cost**: free tiers only; no billing accounts on Gemini or Groq.
+
+## Testing strategy
+
+| Layer | Tool | Network |
+| --- | --- | --- |
+| Unit (schema, validators, guardrails, rate limiter, fallback) | Vitest | none (fakes) |
+| Route handlers | Vitest + fake LLM provider | none |
+| End-to-end chat | Playwright against a fake provider | none |
+| Evals (~40 cases) | Custom TypeScript script in `evals/` | real LLM, manual or `workflow_dispatch` only |
