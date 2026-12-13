@@ -9,8 +9,8 @@ One Next.js (App Router) TypeScript app on Vercel Hobby serves both the chat UI 
 API route handlers. Each chat request passes rate limiting and input guardrails, then
 the **whole reviewed knowledge base** goes into the system prompt (full-context
 grounding, no vector database, [ADR 0002](decisions/0002-full-context-not-rag.md)). The
-answer streams from Gemini Flash, falling back to Groq on 429/5xx
-([ADR 0003](decisions/0003-free-llm-providers.md)). When the stream ends, the server checks
+answer streams from Groq, falling back to Gemini Flash on 429/5xx
+([ADR 0004](decisions/0004-groq-primary.md)). When the stream ends, the server checks
 the cited section IDs and every number in the answer against the knowledge base, then
 sends those results as a final event.
 
@@ -54,14 +54,14 @@ flowchart TB
     JD --> LLM
     LLM --> PR
     KN --> KB
-    LLM -->|primary| GEM
-    LLM -->|fallback on 429/5xx| GROQ
+    LLM -->|primary| GROQ
+    LLM -->|fallback on 429/5xx| GEM
 ```
 
 | Module | Responsibility | Tested with |
 | --- | --- | --- |
 | `lib/knowledge` | Load `knowledge/` at build/boot, validate with Zod, expose sections by ID, render the prompt context | Vitest: schema, token budget |
-| `lib/llm` | One `LlmProvider` interface over the Vercel AI SDK; Gemini primary, Groq fallback; timeout, one retry on 5xx, usage logging | Vitest with a fake provider |
+| `lib/llm` | One `LlmProvider` interface over the Vercel AI SDK; Groq primary, Gemini fallback; timeout, one retry on 5xx, usage logging | Vitest with a fake provider |
 | `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
 | `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
@@ -77,8 +77,8 @@ sequenceDiagram
     participant RL as Rate limiter (Upstash)
     participant G as Guardrails
     participant L as lib/llm
-    participant GM as Gemini
     participant GQ as Groq
+    participant GM as Gemini
 
     B->>R: POST {messages}
     R->>R: Zod validate body (400 on error)
@@ -93,10 +93,10 @@ sequenceDiagram
         R-->>B: polite refusal + contact (no LLM call)
     end
     R->>L: system prompt + full knowledge base + messages
-    L->>GM: stream (timeout, temperature 0.2, max tokens)
-    alt Gemini 429 / 5xx / timeout
-        L->>GQ: same request (fallback)
-        alt Groq also fails
+    L->>GQ: stream (timeout, temperature 0.2, max tokens)
+    alt Groq 429 / 5xx / timeout
+        L->>GM: same request (fallback)
+        alt Gemini also fails
             L-->>R: both down
             R-->>B: "AI is busy" + /resume link
         end
