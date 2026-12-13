@@ -30,9 +30,12 @@ export function textChunks(words: string[], extra: Chunk[] = []): Chunk[] {
   ] as Chunk[];
 }
 
-export function fakeProvider(name: LlmProvider["name"], behaviour: "throw429" | Chunk[]) {
+/** Plays one behaviour per call; the last one repeats. */
+export function fakeProvider(name: LlmProvider["name"], ...behaviours: ("throw429" | Chunk[])[]) {
+  let call = 0;
   const model = new MockLanguageModelV4({
     doStream: async () => {
+      const behaviour = behaviours[Math.min(call++, behaviours.length - 1)] ?? [];
       if (behaviour === "throw429") {
         throw new APICallError({
           message: "quota",

@@ -5,16 +5,14 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { loadKnowledgeBase } from "@/lib/knowledge";
 import type { LlmProvider } from "@/lib/llm";
 import { fakeProvider, textChunks, type Chunk } from "@/lib/llm/fake-provider";
-import { buildChatSystemPrompt } from "@/lib/prompts";
 
-import { createChatHandler, type ChatGrounding } from "./handler";
+import { buildGrounding, createChatHandler, type ChatGrounding } from "./handler";
 import { CHAT_LIMITS, trimHistory, type ChatMessage } from "./request";
 
 const fixture = path.join(process.cwd(), "lib/knowledge/__fixtures__/valid");
 let grounding: ChatGrounding;
 beforeAll(async () => {
-  const kb = await loadKnowledgeBase(fixture);
-  grounding = { kb, prompt: await buildChatSystemPrompt(kb) };
+  grounding = await buildGrounding(await loadKnowledgeBase(fixture));
 });
 
 const question = { messages: [{ role: "user", content: "Where does he work?" }] };
@@ -61,7 +59,7 @@ describe("POST /api/chat", () => {
     expect(events.slice(-2).map((e) => e.type)).toEqual(["data-result", "finish"]);
     expect(result).toEqual({
       citations: [{ id, kind: "experience", title: grounding.kb.sections.get(id)?.title }],
-      checks: { invalidCitations: 0 },
+      checks: { invalidCitations: 0, unverifiedNumbers: [] },
     });
   });
 
@@ -70,7 +68,7 @@ describe("POST /api/chat", () => {
       await post(question, answer("He worked at Google [exp-google-2015].")),
     );
     expect(text).toBe("He worked at Google.");
-    expect(result).toEqual({ citations: [], checks: { invalidCitations: 1 } });
+    expect(result).toMatchObject({ citations: [], checks: { invalidCitations: 1 } });
   });
 
   it("handles a marker cut off by the token limit", async () => {
@@ -139,6 +137,64 @@ describe("POST /api/chat", () => {
     expect(json.error.code).toBe("invalid_request");
     expect(json.error.issues.join("\n")).toMatch(issue);
     expect(provider.model.doStreamCalls).toHaveLength(0);
+  });
+});
+
+describe("number check in POST /api/chat", () => {
+  const wrong = textChunks(["He has 12 years of experience."]);
+  const right = textChunks(["He joined in March 2021 [exp-acme-2021]."]);
+  const types = (events: Record<string, unknown>[]) =>
+    events.map((e) => e.type).filter((t) => t !== "text-delta");
+
+  it("withdraws an answer with an invented number and streams a corrected one", async () => {
+    const provider = fakeProvider("groq", wrong, right);
+    const { events, result } = await readEvents(await post(question, [provider]));
+
+    expect(types(events)).toEqual([
+      "start",
+      "text-start",
+      "text-end",
+      "data-revision",
+      "text-start",
+      "text-end",
+      "data-result",
+      "finish",
+    ]);
+    expect(result).toMatchObject({
+      citations: [{ id: "exp-acme-2021" }],
+      checks: { unverifiedNumbers: [] },
+    });
+    expect(result).not.toHaveProperty("caveat");
+
+    const retry = JSON.stringify(provider.model.doStreamCalls[1]?.prompt);
+    expect(retry).toContain("He has 12 years of experience.");
+    expect(retry).toContain("12 years.\\n");
+  });
+
+  it("retries only once, then adds a caveat", async () => {
+    const provider = fakeProvider("groq", wrong);
+    const { result } = await readEvents(await post(question, [provider]));
+    expect(provider.model.doStreamCalls).toHaveLength(2);
+    expect(result).toMatchObject({
+      checks: { unverifiedNumbers: ["12 years"] },
+      caveat: expect.stringMatching(/could not be verified/),
+    });
+  });
+
+  it("keeps the first answer, with a caveat, when the retry cannot start", async () => {
+    const provider = fakeProvider("groq", wrong, "throw429");
+    const { events, text, result } = await readEvents(await post(question, [provider]));
+    expect(text).toBe("He has 12 years of experience.");
+    expect(types(events)).not.toContain("data-revision");
+    expect(types(events)).not.toContain("error");
+    expect(result).toMatchObject({ caveat: expect.any(String) });
+  });
+
+  it("does not call the model again when every number is known", async () => {
+    const provider = fakeProvider("groq", right);
+    const { events } = await readEvents(await post(question, [provider]));
+    expect(provider.model.doStreamCalls).toHaveLength(1);
+    expect(types(events)).not.toContain("data-revision");
   });
 });
 
