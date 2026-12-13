@@ -1,6 +1,11 @@
-import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
+import {
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  type UIMessageStreamWriter,
+} from "ai";
 
 import { createCitationFilter } from "@/lib/guardrails/citations";
+import { createNumberCheck, type NumberCheck } from "@/lib/guardrails/numbers";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   AllProvidersFailedError,
@@ -10,18 +15,28 @@ import {
   type LlmLogger,
   type LlmProvider,
 } from "@/lib/llm";
-import { buildChatSystemPrompt, type SystemPrompt } from "@/lib/prompts";
+import {
+  buildChatSystemPrompt,
+  fillSlot,
+  loadPrompt,
+  type Prompt,
+  type SystemPrompt,
+} from "@/lib/prompts";
 
 import type { ChatError, ChatErrorCode, ChatUIMessage, Citation } from "./events";
 import { chatRequestSchema, trimHistory, type ChatMessage } from "./request";
 
 const MAX_OUTPUT_TOKENS = 600; // ADR 0002
-const TEXT_ID = "answer";
+/** Short, because the visitor is already reading the first answer. */
+const RETRY_POLICY = { timeoutMs: 8_000, retriesOn5xx: 0 };
 const INTERRUPTED = "The answer was interrupted. Please try again.";
+const CAVEAT = "Some figures in this answer could not be verified. Please confirm them with Habib.";
 
 export interface ChatGrounding {
   kb: KnowledgeBase;
   prompt: SystemPrompt;
+  retryPrompt: Prompt;
+  checkNumbers: NumberCheck;
 }
 
 /** Everything the handler needs from outside, so tests can pass fakes. */
@@ -40,13 +55,33 @@ export function createChatHandler(deps: ChatDeps) {
     }
 
     try {
-      const { kb, prompt } = await deps.grounding();
-      const completion = await streamCompletion(
-        deps.providers(),
-        { ...prompt, messages: trimHistory(body.messages), maxOutputTokens: MAX_OUTPUT_TOKENS },
-        { signal: request.signal, log: deps.log },
+      const grounding = await deps.grounding();
+      const { prompt, retryPrompt } = grounding;
+      const providers = deps.providers();
+      const messages = trimHistory(body.messages);
+      const options = { signal: request.signal, log: deps.log };
+
+      const first = await streamCompletion(
+        providers,
+        { ...prompt, messages, maxOutputTokens: MAX_OUTPUT_TOKENS },
+        options,
       );
-      return streamAnswer(completion, kb);
+      return streamAnswer(first, grounding, (answer, unverified) =>
+        streamCompletion(
+          providers,
+          {
+            system: prompt.system,
+            promptVersion: `${prompt.promptVersion}+${retryPrompt.ref}`,
+            messages: [
+              ...messages,
+              { role: "assistant", content: answer },
+              { role: "user", content: fillSlot(retryPrompt, "numbers", unverified.join(", ")) },
+            ],
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+          },
+          { ...options, ...RETRY_POLICY },
+        ),
+      );
     } catch (error) {
       if (request.signal.aborted) return new Response(null, { status: 499 }); // client left
       if (error instanceof AllProvidersFailedError) {
@@ -79,34 +114,40 @@ function errorResponse(status: number, code: ChatErrorCode, message: string, iss
   return Response.json(body, { status });
 }
 
-/** Sends text as it arrives, then one `data-result` event with the verified citations. */
-function streamAnswer(completion: CompletionStream, kb: KnowledgeBase): Response {
+/**
+ * Streams the answer, then checks its numbers. Unverified numbers trigger one new answer;
+ * if that fails too, or cannot start, the result carries a caveat.
+ */
+function streamAnswer(
+  first: CompletionStream,
+  { kb, checkNumbers }: ChatGrounding,
+  regenerate: (answer: string, unverified: string[]) => Promise<CompletionStream>,
+): Response {
   const stream = createUIMessageStream<ChatUIMessage>({
     // Runs for failures after the first token; the status is already 200 by then.
     onError: () => INTERRUPTED,
     execute: async ({ writer }) => {
-      const filter = createCitationFilter((id) => kb.sections.has(id));
-      let empty = true;
-      const send = (delta: string) => {
-        if (!delta) return;
-        if (delta.trim()) empty = false;
-        writer.write({ type: "text-delta", id: TEXT_ID, delta });
-      };
-
       writer.write({ type: "start" });
-      writer.write({ type: "text-start", id: TEXT_ID });
-      for await (const chunk of completion.textStream) send(filter.push(chunk));
-      send(filter.end());
-      writer.write({ type: "text-end", id: TEXT_ID });
-      if (empty) throw new Error("Empty answer");
+      let answer = await writeAnswer(writer, "answer-1", first, kb);
+      let unverified = checkNumbers(answer.text);
 
-      const citations = filter.cited.flatMap((id): Citation[] => {
-        const section = kb.sections.get(id);
-        return section ? [{ id, kind: section.kind, title: section.title }] : [];
-      });
+      if (unverified.length > 0) {
+        // A retry that cannot start must not cost the visitor the answer they already have.
+        const retry = await regenerate(answer.text, unverified).catch(() => undefined);
+        if (retry) {
+          writer.write({ type: "data-revision", data: { reason: "unverified_numbers" } });
+          answer = await writeAnswer(writer, "answer-2", retry, kb);
+          unverified = checkNumbers(answer.text);
+        }
+      }
+
       writer.write({
         type: "data-result",
-        data: { citations, checks: { invalidCitations: filter.invalidCount } },
+        data: {
+          citations: answer.citations,
+          checks: { invalidCitations: answer.invalidCitations, unverifiedNumbers: unverified },
+          ...(unverified.length > 0 && { caveat: CAVEAT }),
+        },
       });
       writer.write({ type: "finish" });
     },
@@ -114,17 +155,54 @@ function streamAnswer(completion: CompletionStream, kb: KnowledgeBase): Response
   return createUIMessageStreamResponse({ stream });
 }
 
+/** Streams one text part through the citation filter and returns what was sent. */
+async function writeAnswer(
+  writer: UIMessageStreamWriter<ChatUIMessage>,
+  id: string,
+  completion: CompletionStream,
+  kb: KnowledgeBase,
+) {
+  const filter = createCitationFilter((section) => kb.sections.has(section));
+  let text = "";
+  const send = (delta: string) => {
+    if (!delta) return;
+    text += delta;
+    writer.write({ type: "text-delta", id, delta });
+  };
+
+  writer.write({ type: "text-start", id });
+  for await (const chunk of completion.textStream) send(filter.push(chunk));
+  send(filter.end());
+  writer.write({ type: "text-end", id });
+  if (!text.trim()) throw new Error("Empty answer");
+
+  const citations = filter.cited.flatMap((section): Citation[] => {
+    const found = kb.sections.get(section);
+    return found ? [{ id: found.id, kind: found.kind, title: found.title }] : [];
+  });
+  return { text, citations, invalidCitations: filter.invalidCount };
+}
+
+/** Everything derived from the knowledge base and the prompt files. */
+export async function buildGrounding(kb: KnowledgeBase): Promise<ChatGrounding> {
+  return {
+    kb,
+    prompt: await buildChatSystemPrompt(kb),
+    retryPrompt: await loadPrompt("number-retry"),
+    checkNumbers: createNumberCheck(kb),
+  };
+}
+
 let cached: Promise<ChatGrounding> | undefined;
 
 /** Loads the knowledge base and prompt once per server instance; a failed load is retried. */
 export function loadGrounding(): Promise<ChatGrounding> {
-  cached ??= (async () => {
-    const kb = await loadKnowledgeBase();
-    return { kb, prompt: await buildChatSystemPrompt(kb) };
-  })().catch((error: unknown) => {
-    cached = undefined;
-    throw error;
-  });
+  cached ??= loadKnowledgeBase()
+    .then(buildGrounding)
+    .catch((error: unknown) => {
+      cached = undefined;
+      throw error;
+    });
   return cached;
 }
 

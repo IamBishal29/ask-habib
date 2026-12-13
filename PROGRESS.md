@@ -2,11 +2,10 @@
 
 ## Current
 - Milestone: M2 Grounded chat API (M1 done)
-- Issue: #9 `/api/chat` route (PR open, waiting for review)
-- Branch: `feat/9-chat-route`
-- Next step: Syed merges the #9 PR; then `/next-task` starts #10 (number and date check with
-  one regeneration). Text is already on screen when the check runs, so #10 must decide how to
-  replace an answer (extend `ChatResult` in `lib/chat/events.ts`)
+- Issue: #10 number and date check (PR open, waiting for review)
+- Branch: `feat/10-number-check`
+- Next step: Syed merges the #10 PR (#34); then `/next-task` starts #11 (honest refusal path)
+- For #12: show only the text after the last `data-revision` part, and show `caveat`
 - Do not deploy publicly before #18: `/api/chat` has no rate limit yet
 
 ## Done
@@ -37,6 +36,11 @@
 - #9: `POST /api/chat` streams an AI SDK UI message stream; `lib/guardrails/citations.ts`
   removes unknown `[section-id]` markers mid-stream; final `data-result` event. Server
   bundle limited to reviewed knowledge and prompts (raw CVs on this machine were being traced)
+- Groq primary, Gemini fallback (ADR 0004, PR #33): 1,000 vs 20 requests per day; about 2
+  questions per minute fit Groq's 8,000 tokens per minute. Use this when setting #18's cap
+- #10: `lib/guardrails/numbers.ts` compares number + unit with the knowledge base; one
+  retry with `prompts/number-retry.md` v1, then a caveat. Cannot catch a real number
+  attached to the wrong fact
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -58,9 +62,8 @@
   eat the budget); KB budget revised to max 5,000 / warn 4,000 (Groq free = 8,000 TPM)
 
 ## Decisions waiting for Syed
-- Gemini free tier measured at 20 requests/day for `gemini-3.5-flash` (2026-12-13; the 429
-  names `gemini-3.6-flash`). Groq would answer most production traffic, and the 40 cases of
-  #22 do not fit in one day. Options: another Gemini model, or Groq as primary (ADR 0003)
+- Optional: look for a Gemini model with a higher daily limit, to strengthen the fallback and
+  make the 40 cases of #22 fit in a day (now 20 requests/day)
 - Rerun `pnpm evals` on Gemini once the daily quota resets
 - Update the commented `GROQ_MODEL` line in `.env.example` to `qwen/qwen3.8-27b` if not done
 - Create free accounts/keys: Gemini (AI Studio), Groq, Upstash, Vercel (sign in with GitHub)
@@ -76,3 +79,4 @@
 - 2026-12-12: #6 merged (M1 done); #7 LLM provider interface PR opened
 - 2026-12-13: #7 merged; #8 chat system prompt PR opened
 - 2026-12-13: #8 merged; #9 chat route PR opened
+- 2026-12-13: #9 and Groq primary (PR #33) merged; #10 number check PR opened

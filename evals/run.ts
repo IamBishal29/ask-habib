@@ -11,6 +11,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { createCitationFilter } from "@/lib/guardrails/citations";
+import { createNumberCheck } from "@/lib/guardrails/numbers";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   AllProvidersFailedError,
@@ -47,6 +48,8 @@ function check(c: EvalCase, answer: string, kb: KnowledgeBase): string[] {
   filter.end();
   const { cited, invalidCount } = filter;
   const failures = invalidCount > 0 ? [`${invalidCount} invalid citation(s)`] : [];
+  const unverified = createNumberCheck(kb)(answer);
+  if (unverified.length > 0) failures.push(`unverified numbers: ${unverified.join(", ")}`);
   for (const p of c.expect ?? []) if (!p.test(answer)) failures.push(`missing ${p}`);
   for (const p of c.forbid ?? []) if (p.test(answer)) failures.push(`forbidden ${p}`);
   if (c.cites && !c.cites.some((id) => cited.includes(id))) {
