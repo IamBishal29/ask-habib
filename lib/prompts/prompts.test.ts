@@ -3,9 +3,11 @@ import path from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { REFUSAL_OPENINGS } from "@/lib/guardrails/refusal";
 import { estimateTokens, loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 
 import { buildChatSystemPrompt } from "./chat";
+import { fillSlots } from "./fill";
 import { defaultPromptsDir, loadPrompt, parsePrompt } from "./load";
 
 const fixture = path.join(process.cwd(), "lib/knowledge/__fixtures__/valid");
@@ -49,6 +51,21 @@ describe("prompt files in the repository", () => {
   });
 });
 
+describe("fillSlots", () => {
+  const prompt = parsePrompt("demo.md", withHeader("id: demo\nversion: 1", "A {{one}} B {{two}}"));
+
+  it("fills every slot and does not scan inserted values", () => {
+    expect(fillSlots(prompt, { one: "{{two}}", two: "$&" })).toBe("A {{two}} B $&");
+  });
+
+  it("fails when slots and values do not match one to one", () => {
+    expect(() => fillSlots(prompt, { one: "x" })).toThrow(/no value for \{\{two\}\}/);
+    expect(() => fillSlots(prompt, { one: "x", two: "y", three: "z" })).toThrow(/missing slot/);
+    const twice = { ...prompt, body: "{{one}} {{one}}" };
+    expect(() => fillSlots(twice, { one: "x" })).toThrow(/more than once/);
+  });
+});
+
 describe("buildChatSystemPrompt", () => {
   let kb: KnowledgeBase;
   beforeAll(async () => {
@@ -60,6 +77,11 @@ describe("buildChatSystemPrompt", () => {
     expect(promptVersion).toMatch(/^chat-system@\d+$/);
     expect(system).not.toContain("{{");
     for (const id of kb.sections.keys()) expect(system).toContain(`[${id}]`);
+  });
+
+  it("tells the model the same refusal sentences the server recognises", async () => {
+    const { system } = await buildChatSystemPrompt(kb);
+    for (const sentence of Object.values(REFUSAL_OPENINGS)) expect(system).toContain(sentence);
   });
 
   it("inserts knowledge text literally, including $ patterns", async () => {
