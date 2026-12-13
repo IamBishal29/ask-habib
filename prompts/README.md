@@ -1,6 +1,7 @@
 # prompts
 
-System prompts as Markdown files. Each file starts with a version header:
+System prompts as Markdown files, loaded by `lib/prompts`. Each file starts with a version
+header, and `id` must match the file name:
 
 ```
 ---
@@ -9,4 +10,5 @@ version: 1
 ---
 ```
 
-A prompt change needs an eval run, with the scores noted in the PR.
+Changing a prompt that is already on `main`: raise `version`, run `pnpm evals`, and note the
+scores in the PR.
