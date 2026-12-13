@@ -6,6 +6,7 @@ import {
 
 import { createCitationFilter } from "@/lib/guardrails/citations";
 import { createNumberCheck, type NumberCheck } from "@/lib/guardrails/numbers";
+import { detectRefusal } from "@/lib/guardrails/refusal";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   AllProvidersFailedError,
@@ -17,13 +18,14 @@ import {
 } from "@/lib/llm";
 import {
   buildChatSystemPrompt,
-  fillSlot,
+  fillSlots,
   loadPrompt,
   type Prompt,
   type SystemPrompt,
 } from "@/lib/prompts";
+import { cvUrl } from "@/lib/site";
 
-import type { ChatError, ChatErrorCode, ChatUIMessage, Citation } from "./events";
+import type { ChatError, ChatErrorCode, ChatUIMessage, Citation, Refusal } from "./events";
 import { chatRequestSchema, trimHistory, type ChatMessage } from "./request";
 
 const MAX_OUTPUT_TOKENS = 600; // ADR 0002
@@ -75,7 +77,7 @@ export function createChatHandler(deps: ChatDeps) {
             messages: [
               ...messages,
               { role: "assistant", content: answer },
-              { role: "user", content: fillSlot(retryPrompt, "numbers", unverified.join(", ")) },
+              { role: "user", content: fillSlots(retryPrompt, { numbers: unverified.join(", ") }) },
             ],
             maxOutputTokens: MAX_OUTPUT_TOKENS,
           },
@@ -141,18 +143,28 @@ function streamAnswer(
         }
       }
 
+      const refusal = describeRefusal(answer.text, kb);
       writer.write({
         type: "data-result",
         data: {
           citations: answer.citations,
           checks: { invalidCitations: answer.invalidCitations, unverifiedNumbers: unverified },
           ...(unverified.length > 0 && { caveat: CAVEAT }),
+          ...(refusal && { refusal }),
         },
       });
       writer.write({ type: "finish" });
     },
   });
   return createUIMessageStreamResponse({ stream });
+}
+
+function describeRefusal(answer: string, kb: KnowledgeBase): Refusal | undefined {
+  const reason = detectRefusal(answer);
+  if (!reason) return undefined;
+  // Listed one by one, so a new knowledge-base field is never published by accident.
+  const { email, phone, linkedin, github, website } = kb.contact;
+  return { reason, contact: { email, phone, linkedin, github, website }, cvUrl };
 }
 
 /** Streams one text part through the citation filter and returns what was sent. */

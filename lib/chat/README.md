@@ -8,7 +8,8 @@ user message.
 
 Response: an AI SDK UI message stream (server-sent events). Text arrives as `text-delta`, with
 valid `[section-id]` markers left in place. One `data-result` event follows, with the citations,
-check results and an optional `caveat` to show next to the answer.
+check results and an optional `caveat` to show next to the answer. If the answer is a refusal,
+`refusal` holds the reason, the contact details and the CV link.
 
 If the number check fails, a `data-revision` event withdraws the text so far and a second text
 part follows. Clients must show only the text after the last `data-revision`.

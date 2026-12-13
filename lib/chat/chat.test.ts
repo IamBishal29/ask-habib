@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { loadKnowledgeBase } from "@/lib/knowledge";
 import type { LlmProvider } from "@/lib/llm";
 import { fakeProvider, textChunks, type Chunk } from "@/lib/llm/fake-provider";
+import { cvUrl } from "@/lib/site";
 
 import { buildGrounding, createChatHandler, type ChatGrounding } from "./handler";
 import { CHAT_LIMITS, trimHistory, type ChatMessage } from "./request";
@@ -195,6 +196,39 @@ describe("number check in POST /api/chat", () => {
     const { events } = await readEvents(await post(question, [provider]));
     expect(provider.model.doStreamCalls).toHaveLength(1);
     expect(types(events)).not.toContain("data-revision");
+  });
+});
+
+describe("refusals in POST /api/chat", () => {
+  it.each([
+    ["unknown", "I don't have that information. His profile lists no grades."],
+    ["out_of_scope", "I can't help with that. Ask me about his work."],
+  ])("marks an %s refusal and adds contact details and the CV", async (reason, text) => {
+    const { result } = await readEvents(
+      await post(question, answer(text.slice(0, 9), text.slice(9))),
+    );
+    expect(result).toMatchObject({ refusal: { reason, cvUrl } });
+    expect(result).toMatchObject({
+      refusal: { contact: { email: "jane@example.com", github: "https://github.com/example" } },
+    });
+  });
+
+  it("does not mark a normal or partial answer as a refusal", async () => {
+    for (const text of ["He works at Acme.", "He used C#. I don't have that information for Go."]) {
+      const { result } = await readEvents(await post(question, answer(text)));
+      expect(result).not.toHaveProperty("refusal");
+    }
+  });
+
+  it("judges the corrected answer, not the withdrawn one", async () => {
+    const provider = fakeProvider(
+      "groq",
+      textChunks(["He has 12 years of Java."]),
+      textChunks(["I don't have that information."]),
+    );
+    const { result } = await readEvents(await post(question, [provider]));
+    expect(result).toMatchObject({ refusal: { reason: "unknown" } });
+    expect(result).not.toHaveProperty("caveat");
   });
 });
 
