@@ -1,11 +1,19 @@
 import type { UIMessage } from "ai";
 
-import type { SectionKind } from "@/lib/knowledge";
+import type { RefusalReason } from "@/lib/guardrails/refusal";
+import type { Contact, SectionKind } from "@/lib/knowledge";
 
 export interface Citation {
   id: string;
   kind: SectionKind;
   title: string;
+}
+
+/** What to offer when the bot cannot answer. Facts come from the knowledge base, not the model. */
+export interface Refusal {
+  reason: RefusalReason;
+  contact: Omit<Contact, "id">;
+  cvUrl: string;
 }
 
 /** Sent once, after the final answer text: what the server verified about that answer. */
@@ -20,6 +28,8 @@ export interface ChatResult {
   };
   /** Show this next to the answer. Set when unverified figures remain after the retry. */
   caveat?: string;
+  /** Set when the answer is a refusal: show the contact details and the CV link. */
+  refusal?: Refusal;
 }
 
 /**
