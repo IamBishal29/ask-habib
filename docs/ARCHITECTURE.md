@@ -113,9 +113,10 @@ sequenceDiagram
     R->>R: log provider, tokens, latency (no personal data)
 ```
 
-Why the number check runs after streaming: the user sees text immediately; the final
-event can mark the answer as checked, add a caveat, or replace it after one regeneration.
-The details (replace vs. caveat in the UI) are settled in the M2 issue.
+Why the number check runs after streaming: the user sees text immediately. If a figure is not
+in the knowledge base, the server asks the model once more, sends a `data-revision` event
+(discard the text so far) and streams the new answer. If figures are still unverified, or the
+retry cannot start, the final event carries a caveat (settled in #10).
 
 ## JD match flow
 
