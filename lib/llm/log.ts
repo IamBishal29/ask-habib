@@ -3,12 +3,14 @@ import type { ProviderName } from "./providers";
 export type AttemptOutcome = "ok" | "rate_limited" | "server_error" | "timeout" | "error";
 
 /**
- * Everything we log about LLM calls. The type has no field for prompts, answers or IPs,
- * so personal data cannot be logged by accident.
+ * Everything we log about LLM calls. The type has no field for prompt text, answers or IPs,
+ * so personal data cannot be logged by accident. `promptVersion` (e.g. "chat-system@1")
+ * ties a change in behaviour to the prompt that caused it.
  */
 export type LlmLogEvent =
   | {
       event: "llm_attempt";
+      promptVersion?: string;
       provider: ProviderName;
       model: string;
       attempt: number;
@@ -19,6 +21,7 @@ export type LlmLogEvent =
     }
   | {
       event: "llm_usage";
+      promptVersion?: string;
       provider: ProviderName;
       model: string;
       inputTokens?: number;

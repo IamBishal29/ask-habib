@@ -1,8 +1,7 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
+
+import { loadPrompt } from "@/lib/prompts";
 
 /**
  * Lenient shape for the model's structured output. Gemini supports only a subset of JSON
@@ -71,14 +70,6 @@ export interface SourceText {
   text: string;
 }
 
-const PROMPT_FILE = path.join(process.cwd(), "prompts", "ingest-structure.md");
-
-/** Reads a prompt file and strips its version header. */
-export async function loadPrompt(file = PROMPT_FILE): Promise<string> {
-  const raw = await readFile(file, "utf8");
-  return raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim();
-}
-
 /** Asks the model to merge the redacted CV variants into one draft knowledge base. */
 export async function structureKnowledge(
   sources: SourceText[],
@@ -87,7 +78,7 @@ export async function structureKnowledge(
   const prompt = sources.map((s) => `=== CV variant: ${s.name} ===\n${s.text}`).join("\n\n");
   const { output } = await generateText({
     model,
-    system: await loadPrompt(),
+    system: (await loadPrompt("ingest-structure")).body,
     prompt,
     temperature: 0,
     maxOutputTokens: 16_000,

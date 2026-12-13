@@ -64,7 +64,7 @@ flowchart TB
 | `lib/llm` | One `LlmProvider` interface over the Vercel AI SDK; Gemini primary, Groq fallback; timeout, one retry on 5xx, usage logging | Vitest with a fake provider |
 | `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
 | `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
-| `prompts/` | System prompts as Markdown files with a version header | Evals |
+| `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
 | `app/api/*` | Route handlers: validate body (Zod), orchestrate, stream | Route tests with a fake LLM |
 
 ## Chat request flow

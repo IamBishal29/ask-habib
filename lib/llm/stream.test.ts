@@ -51,6 +51,7 @@ function fake(name: LlmProvider["name"], behaviour: "throw429" | Chunk[]): LlmPr
 
 const request = {
   system: "Answer from the knowledge base.",
+  promptVersion: "chat-system@1",
   messages: [{ role: "user" as const, content: "SECRET-QUESTION-TEXT about Habib" }],
   maxOutputTokens: 600,
 };
@@ -74,6 +75,7 @@ describe("streamCompletion", () => {
     expect(await collect(result.textStream)).toBe("Habib knows C#.");
     expect(events.map((e) => e.event)).toEqual(["llm_attempt", "llm_usage"]);
     expect(events[1]).toMatchObject({ provider: "gemini", inputTokens: 120, outputTokens: 7 });
+    expect(events.every((e) => e.promptVersion === "chat-system@1")).toBe(true);
     expect(JSON.stringify(events)).not.toMatch(/SECRET-QUESTION-TEXT|Habib knows/);
   });
 

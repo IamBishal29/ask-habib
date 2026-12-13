@@ -1,11 +1,13 @@
 import { streamText, type ModelMessage } from "ai";
 
-import { consoleLogger } from "./log";
+import { consoleLogger, type LlmLogger } from "./log";
 import { withFallback, type PolicyOptions } from "./policy";
 import { LLM_POLICY, type LlmProvider } from "./providers";
 
 export interface CompletionRequest {
   system: string;
+  /** Prompt reference such as "chat-system@1"; required so no call goes unattributed. */
+  promptVersion: string;
   messages: ModelMessage[];
   maxOutputTokens: number;
 }
@@ -27,7 +29,8 @@ export async function streamCompletion(
   request: CompletionRequest,
   options: PolicyOptions = {},
 ): Promise<CompletionStream> {
-  const log = options.log ?? consoleLogger;
+  const baseLog = options.log ?? consoleLogger;
+  const log: LlmLogger = (event) => baseLog({ ...event, promptVersion: request.promptVersion });
   const started = Date.now();
 
   const { value, provider } = await withFallback(
@@ -48,7 +51,7 @@ export async function streamCompletion(
       const first = await firstText(parts);
       return { result, parts, first };
     },
-    options,
+    { ...options, log },
   );
 
   async function* textStream(): AsyncGenerator<string> {
