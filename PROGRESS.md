@@ -2,11 +2,12 @@
 
 ## Current
 - Milestone: M2 Grounded chat API (M1 done)
-- Issue: #8 chat system prompt v1 (PR open, waiting for review)
-- Branch: `feat/8-chat-system-prompt`
-- Next step: Syed merges the #8 PR and decides on the Gemini quota (below); then
-  `/next-task` starts #9 (`/api/chat` route). In #9: parse inline `[section-id]` markers,
-  and check that Vercel bundles `prompts/` and `knowledge/` (`outputFileTracingIncludes`)
+- Issue: #9 `/api/chat` route (PR open, waiting for review)
+- Branch: `feat/9-chat-route`
+- Next step: Syed merges the #9 PR; then `/next-task` starts #10 (number and date check with
+  one regeneration). Text is already on screen when the check runs, so #10 must decide how to
+  replace an answer (extend `ChatResult` in `lib/chat/events.ts`)
+- Do not deploy publicly before #18: `/api/chat` has no rate limit yet
 
 ## Done
 - Plan agreed (docs/PRD.md): Next.js on Vercel Hobby, Gemini Flash + Groq fallback,
@@ -33,6 +34,9 @@
   sentence, user text is data), `lib/prompts` loader, `promptVersion` in every LLM log
   event, 13-case eval baseline (`pnpm evals --provider gemini|groq|both`). Groq 13/13;
   Gemini not scored on the final text (daily quota used up)
+- #9: `POST /api/chat` streams an AI SDK UI message stream; `lib/guardrails/citations.ts`
+  removes unknown `[section-id]` markers mid-stream; final `data-result` event. Server
+  bundle limited to reviewed knowledge and prompts (raw CVs on this machine were being traced)
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -71,3 +75,4 @@
 - 2026-12-12: #5 merged; #6 reviewed knowledge base PR opened
 - 2026-12-12: #6 merged (M1 done); #7 LLM provider interface PR opened
 - 2026-12-13: #7 merged; #8 chat system prompt PR opened
+- 2026-12-13: #8 merged; #9 chat route PR opened
