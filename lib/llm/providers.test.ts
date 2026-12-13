@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MODELS, createProviders } from "./providers";
 
 describe("createProviders", () => {
-  it("orders Gemini before Groq with default models", () => {
+  it("orders Groq before Gemini (ADR 0004) with default models", () => {
     const providers = createProviders({ GEMINI_API_KEY: "g", GROQ_API_KEY: "q" });
     expect(providers.map((p) => [p.name, p.modelId])).toEqual([
-      ["gemini", DEFAULT_MODELS.gemini],
       ["groq", DEFAULT_MODELS.groq],
+      ["gemini", DEFAULT_MODELS.gemini],
     ]);
   });
 

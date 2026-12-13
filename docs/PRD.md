@@ -34,7 +34,7 @@ flowchart LR
     R[Recruiter] --> UI[Chat UI]
     UI --> API[/api/chat/]
     API --> G[Guardrails: rate limit, scope, injection]
-    G --> LLM[Gemini Flash free tier<br/>fallback: Groq]
+    G --> LLM[Groq free tier<br/>fallback: Gemini Flash]
     KB --> LLM
     LLM --> V[Validate citations + numbers]
     V --> UI
@@ -54,7 +54,7 @@ flowchart LR
 | 8 | JD match | Recruiter pastes a job description; the bot returns matching skills, honest gaps and the citations behind each point; never claims a skill not in the knowledge base |
 | 9 | Download CV / Contact | Always visible; CV is a sanitized PDF in `public/` |
 | 10 | Classic résumé page | `/resume` renders the knowledge base statically (no LLM), for SEO and as a fallback |
-| 11 | Provider fallback | Gemini 429/5xx -> Groq; both down -> friendly message linking `/resume` |
+| 11 | Provider fallback | Groq 429/5xx -> Gemini; both down -> friendly message linking `/resume` |
 | 12 | Rate limiting | Per-IP and global daily caps (Upstash Redis free tier); optional Cloudflare Turnstile |
 | 13 | Question log | Anonymous log of questions (no IPs) to find gaps in the knowledge base |
 | 14 | Evaluation | ~40 cases (25 known answers, 15 traps) run on demand; targets: >= 90% correct, 100% correct refusals |
@@ -73,7 +73,7 @@ flowchart LR
 
 - Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, one app for UI and API.
 - Vercel AI SDK for streaming and provider switching; Zod for schemas.
-- LLM: Gemini Flash (free tier) primary, Groq (free tier) fallback.
+- LLM: Groq (free tier) primary, Gemini Flash (free tier) fallback (ADR 0004).
 - Upstash Redis (free tier) for rate limits and the question log.
 - Vitest (unit), Playwright (one end-to-end chat), promptfoo or a custom script (evals).
 - Hosted on Vercel Hobby (free, personal non-commercial use); GitHub Actions CI.

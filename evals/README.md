@@ -3,7 +3,8 @@
 Custom TypeScript eval script (real LLM calls). `cases.ts` holds a 13-case baseline for the
 chat prompt: 6 known answers and 7 traps. Issue #22 grows it to about 40.
 
-- `pnpm evals` runs Gemini; `--provider groq` or `--provider both` covers the fallback.
+- `pnpm evals` runs Groq, the primary; `--provider gemini` or `--provider both` covers the
+  fallback.
 - Checks facts, forbidden claims and citation validity. Provider outages are retried, then
   reported as "not scored".
 - Calls are spaced out for the per-minute limits, so a run takes several minutes.

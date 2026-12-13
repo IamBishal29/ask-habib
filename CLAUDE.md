@@ -35,7 +35,7 @@ engineering.
   no vector database. Track the knowledge-base token count in a test and fail if it passes
   the budget set in the ADR.
 - `lib/knowledge` (load + validate the knowledge base with Zod, section IDs),
-  `lib/llm` (provider interface over the Vercel AI SDK: Gemini primary, Groq fallback),
+  `lib/llm` (provider interface over the Vercel AI SDK: Groq primary, Gemini fallback),
   `lib/guardrails` (scope guard, injection handling, citation validation, number check),
   `lib/ratelimit` (Upstash Redis), `prompts/` (versioned prompt files).
 - UI: Tailwind + shadcn/ui; chat with streaming Markdown, citation chips, suggested

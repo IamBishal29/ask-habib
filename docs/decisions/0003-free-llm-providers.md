@@ -1,6 +1,6 @@
 # 0003. Free LLM providers: Gemini primary, Groq fallback
 
-- Status: accepted
+- Status: accepted; provider order superseded by [ADR 0004](0004-groq-primary.md)
 - Date: 2026-12-12
 - Deciders: Syed Ahasan Habib
 

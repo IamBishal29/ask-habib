@@ -13,7 +13,7 @@ It is also an AI engineering showcase:
 - **Citation validation**: the model cites section IDs; the server keeps only real ones
 - **Number check**: every number, year and percentage must exist in the knowledge base
 - **Guardrails**: scope guard, prompt-injection handling, honest refusals
-- **Provider fallback**: Gemini Flash, falling back to Groq on 429/5xx (free tiers only)
+- **Provider fallback**: Groq, falling back to Gemini Flash on 429/5xx (free tiers only)
 - **Rate limiting** with Upstash Redis, and an **eval suite** run on demand
 
 ## Architecture
@@ -48,7 +48,7 @@ pnpm dev                     # http://localhost:3000
 ```
 app/              UI and route handlers (app/api/chat, app/api/jd-match)
 lib/knowledge     load + validate the knowledge base (Zod), section IDs
-lib/llm           provider interface: Gemini primary, Groq fallback
+lib/llm           provider interface: Groq primary, Gemini fallback
 lib/guardrails    scope guard, injection handling, citation + number checks
 lib/ratelimit     Upstash Redis rate limits
 prompts/          versioned prompt files
