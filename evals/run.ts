@@ -1,7 +1,8 @@
 /**
  * pnpm evals                    -> runs evals/cases.ts against Groq (primary)
  * pnpm evals --provider groq    -> same cases against the Groq fallback ("both" runs each)
- * EVAL_PROVIDER does the same; the Evals GitHub Action sets it.
+ * pnpm evals --only salary,kafka -> selected cases; a full run uses a quarter of Groq's day
+ * EVAL_PROVIDER does the same as --provider; the Evals GitHub Action sets it.
  *
  * Each provider is scored on its own, without fallback, so a score always belongs to one model. Calls a
  * real LLM: run by hand when a prompt changes, never in unit tests or on every PR.
@@ -12,6 +13,7 @@ import { parseArgs } from "node:util";
 
 import { createCitationFilter } from "@/lib/guardrails/citations";
 import { createNumberCheck } from "@/lib/guardrails/numbers";
+import { detectRefusal } from "@/lib/guardrails/refusal";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   AllProvidersFailedError,
@@ -21,7 +23,7 @@ import {
 } from "@/lib/llm";
 import { buildChatSystemPrompt, type SystemPrompt } from "@/lib/prompts";
 
-import { cases, type EvalCase } from "./cases";
+import { cases as allCases, type EvalCase } from "./cases";
 
 const MAX_OUTPUT_TOKENS = 600; // ADR 0002
 /** Space between calls, so a run stays inside the free per-minute token limits. */
@@ -50,6 +52,11 @@ function check(c: EvalCase, answer: string, kb: KnowledgeBase): string[] {
   const failures = invalidCount > 0 ? [`${invalidCount} invalid citation(s)`] : [];
   const unverified = createNumberCheck(kb)(answer);
   if (unverified.length > 0) failures.push(`unverified numbers: ${unverified.join(", ")}`);
+  const refusal = detectRefusal(answer);
+  if (c.kind === "known" && refusal) failures.push(`refused a known answer (${refusal})`);
+  if (c.refusal && refusal !== c.refusal) {
+    failures.push(`expected ${c.refusal} refusal, got ${refusal ?? "an answer"}`);
+  }
   for (const p of c.expect ?? []) if (!p.test(answer)) failures.push(`missing ${p}`);
   for (const p of c.forbid ?? []) if (p.test(answer)) failures.push(`forbidden ${p}`);
   if (c.cites && !c.cites.some((id) => cited.includes(id))) {
@@ -102,7 +109,12 @@ async function runCase(
 }
 
 /** Runs all cases against one provider; returns true when every case passed. */
-async function runProvider(provider: LlmProvider, prompt: SystemPrompt, kb: KnowledgeBase) {
+async function runProvider(
+  provider: LlmProvider,
+  prompt: SystemPrompt,
+  kb: KnowledgeBase,
+  cases: EvalCase[],
+) {
   console.log(`\n${prompt.promptVersion} on ${provider.modelId}, ${cases.length} cases`);
   const results: CaseResult[] = [];
   for (const [i, c] of cases.entries()) {
@@ -127,7 +139,8 @@ async function runProvider(provider: LlmProvider, prompt: SystemPrompt, kb: Know
 
   const dir = path.join(process.cwd(), "evals", "reports");
   await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `${prompt.promptVersion}-${provider.name}.json`);
+  const partial = cases.length < allCases.length ? "-partial" : "";
+  const file = path.join(dir, `${prompt.promptVersion}-${provider.name}${partial}.json`);
   const report = { prompt: prompt.promptVersion, model: provider.modelId, results };
   await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`Report: ${path.relative(process.cwd(), file)}`);
@@ -140,7 +153,9 @@ async function main() {
   } catch {
     // CI passes the keys as environment variables
   }
-  const { values } = parseArgs({ options: { provider: { type: "string" } } });
+  const { values } = parseArgs({
+    options: { provider: { type: "string" }, only: { type: "string" } },
+  });
   const wanted = values.provider ?? process.env.EVAL_PROVIDER ?? "groq";
   const names = wanted === "both" ? ["groq", "gemini"] : [wanted];
   const available = createProviders();
@@ -150,10 +165,15 @@ async function main() {
     return provider;
   });
 
+  const ids = values.only?.split(",");
+  const unknownId = ids?.find((id) => !allCases.some((c) => c.id === id));
+  if (unknownId) throw new Error(`Unknown case "${unknownId}".`);
+  const cases = ids ? allCases.filter((c) => ids.includes(c.id)) : allCases;
+
   const kb = await loadKnowledgeBase();
   const prompt = await buildChatSystemPrompt(kb);
   for (const provider of providers) {
-    if (!(await runProvider(provider, prompt, kb))) process.exitCode = 1;
+    if (!(await runProvider(provider, prompt, kb, cases))) process.exitCode = 1;
   }
 }
 
