@@ -1,8 +1,7 @@
 import { renderKnowledgeContext, type KnowledgeBase } from "@/lib/knowledge";
 
-import { loadPrompt, PromptError } from "./load";
-
-const SLOT = "{{knowledge}}";
+import { fillSlot } from "./fill";
+import { loadPrompt } from "./load";
 
 /** The `system` and `promptVersion` fields of a completion request. */
 export interface SystemPrompt {
@@ -16,12 +15,8 @@ export async function buildChatSystemPrompt(
   dir?: string,
 ): Promise<SystemPrompt> {
   const prompt = await loadPrompt("chat-system", dir);
-  const parts = prompt.body.split(SLOT);
-  if (parts.length !== 2) {
-    throw new PromptError("chat-system.md", `expected ${SLOT} exactly once`);
-  }
   return {
-    system: parts.join(renderKnowledgeContext(kb).trim()),
+    system: fillSlot(prompt, "knowledge", renderKnowledgeContext(kb).trim()),
     promptVersion: prompt.ref,
   };
 }
