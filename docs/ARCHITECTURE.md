@@ -65,6 +65,7 @@ flowchart TB
 | `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
 | `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
+| `lib/chat` | `/api/chat` handler: request schema, history trimming, stream events; dependencies are passed in | Route tests with a fake LLM |
 | `app/api/*` | Route handlers: validate body (Zod), orchestrate, stream | Route tests with a fake LLM |
 
 ## Chat request flow
