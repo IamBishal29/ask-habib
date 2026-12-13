@@ -1,5 +1,5 @@
 /**
- * pnpm evals                    -> runs evals/cases.ts against Gemini
+ * pnpm evals                    -> runs evals/cases.ts against Groq (primary)
  * pnpm evals --provider groq    -> same cases against the Groq fallback ("both" runs each)
  * EVAL_PROVIDER does the same; the Evals GitHub Action sets it.
  *
@@ -138,8 +138,8 @@ async function main() {
     // CI passes the keys as environment variables
   }
   const { values } = parseArgs({ options: { provider: { type: "string" } } });
-  const wanted = values.provider ?? process.env.EVAL_PROVIDER ?? "gemini";
-  const names = wanted === "both" ? ["gemini", "groq"] : [wanted];
+  const wanted = values.provider ?? process.env.EVAL_PROVIDER ?? "groq";
+  const names = wanted === "both" ? ["groq", "gemini"] : [wanted];
   const available = createProviders();
   const providers = names.map((name) => {
     const provider = available.find((p) => p.name === name);
