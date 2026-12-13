@@ -3,9 +3,8 @@
 ## Current
 - Milestone: M2 Grounded chat API (M1 done)
 - Issue: #10 number and date check (PR open, waiting for review)
-- Branch: `feat/10-number-check` (built on `feat/9-chat-route`)
-- Merge order: #32 (#9 route), #33 (Groq primary), then the #10 PR
-- Next step: after those merges, `/next-task` starts #11 (honest refusal path)
+- Branch: `feat/10-number-check`
+- Next step: Syed merges the #10 PR (#34); then `/next-task` starts #11 (honest refusal path)
 - For #12: show only the text after the last `data-revision` part, and show `caveat`
 - Do not deploy publicly before #18: `/api/chat` has no rate limit yet
 
@@ -80,4 +79,4 @@
 - 2026-12-12: #6 merged (M1 done); #7 LLM provider interface PR opened
 - 2026-12-13: #7 merged; #8 chat system prompt PR opened
 - 2026-12-13: #8 merged; #9 chat route PR opened
-- 2026-12-13: Groq primary PR #33 opened; #10 number check PR opened
+- 2026-12-13: #9 and Groq primary (PR #33) merged; #10 number check PR opened
