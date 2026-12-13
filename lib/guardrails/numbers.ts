@@ -123,14 +123,14 @@ export function createNumberCheck(kb: KnowledgeBase): NumberCheck {
 
   // The model may count entries ("3 projects"); allow that up to the real total.
   const counts: [RegExp, number][] = [
-    [/^(?:[\w-]+\s+){0,3}projects?\b/i, kb.projects.length],
+    [/^(?:[\w-]+\s+){0,4}projects?\b/i, kb.projects.length],
     [
-      /^(?:[\w-]+\s+){0,3}(?:roles?|jobs?|companies|employers?|positions?)\b/i,
+      /^(?:[\w-]+\s+){0,4}(?:roles?|jobs?|companies|employers?|positions?)\b/i,
       kb.experience.length,
     ],
-    [/^(?:[\w-]+\s+){0,3}(?:certifications?|certificates?)\b/i, kb.certifications.length],
-    [/^(?:[\w-]+\s+){0,3}awards?\b/i, kb.awards.length],
-    [/^(?:[\w-]+\s+){0,3}languages?\b/i, kb.languages.length],
+    [/^(?:[\w-]+\s+){0,4}(?:certifications?|certificates?)\b/i, kb.certifications.length],
+    [/^(?:[\w-]+\s+){0,4}awards?\b/i, kb.awards.length],
+    [/^(?:[\w-]+\s+){0,4}languages?\b/i, kb.languages.length],
   ];
   const isCount = ({ key, after }: FoundNumber) =>
     /^\d+$/.test(key) && counts.some(([noun, total]) => Number(key) <= total && noun.test(after));

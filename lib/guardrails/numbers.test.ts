@@ -85,6 +85,8 @@ describe("createNumberCheck", () => {
   it("allows counting entries up to the real total only", () => {
     const total = kb.experience.length;
     expect(check(`He has held ${total} software engineering roles.`)).toEqual([]);
+    // Real phrasing that used to be a false alarm.
+    expect(check(`${total} of which are engineering roles.`)).toEqual([]);
     expect(check(`He has held ${total + 1} roles.`)).toEqual([String(total + 1)]);
   });
 
