@@ -2,11 +2,11 @@
 
 ## Current
 - Milestone: M2 Grounded chat API (M1 done)
-- Issue: #7 LLM provider interface (PR open, waiting for review)
-- Branch: `feat/7-llm-providers`
-- Next step: Syed merges the #7 PR and updates the commented `GROQ_MODEL` line in
-  `.env.example` to `qwen/qwen3.8-27b` (Claude is blocked from `.env.*`); then
-  `/next-task` starts #8 (chat system prompt v1)
+- Issue: #8 chat system prompt v1 (PR open, waiting for review)
+- Branch: `feat/8-chat-system-prompt`
+- Next step: Syed merges the #8 PR and decides on the Gemini quota (below); then
+  `/next-task` starts #9 (`/api/chat` route). In #9: parse inline `[section-id]` markers,
+  and check that Vercel bundles `prompts/` and `knowledge/` (`outputFileTracingIncludes`)
 
 ## Done
 - Plan agreed (docs/PRD.md): Next.js on Vercel Hobby, Gemini Flash + Groq fallback,
@@ -29,6 +29,10 @@
   Groq `qwen/qwen3.8-27b`), `withFallback` policy (15 s timeout, retry once on 5xx,
   fallback on 429/timeout/other), `streamCompletion` (fallback only before first token),
   content-free logging; SDK default `onError` silenced (it logged request bodies)
+- #8: `prompts/chat-system.md` v1 (grounding, inline `[section-id]` citations, fixed refusal
+  sentence, user text is data), `lib/prompts` loader, `promptVersion` in every LLM log
+  event, 13-case eval baseline (`pnpm evals --provider gemini|groq|both`). Groq 13/13;
+  Gemini not scored on the final text (daily quota used up)
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -50,6 +54,11 @@
   eat the budget); KB budget revised to max 5,000 / warn 4,000 (Groq free = 8,000 TPM)
 
 ## Decisions waiting for Syed
+- Gemini free tier measured at 20 requests/day for `gemini-3.5-flash` (2026-12-13; the 429
+  names `gemini-3.6-flash`). Groq would answer most production traffic, and the 40 cases of
+  #22 do not fit in one day. Options: another Gemini model, or Groq as primary (ADR 0003)
+- Rerun `pnpm evals` on Gemini once the daily quota resets
+- Update the commented `GROQ_MODEL` line in `.env.example` to `qwen/qwen3.8-27b` if not done
 - Create free accounts/keys: Gemini (AI Studio), Groq, Upstash, Vercel (sign in with GitHub)
 - Add `GEMINI_API_KEY` and `GROQ_API_KEY` as GitHub Actions secrets before M5 evals
 
@@ -61,3 +70,4 @@
 - 2026-12-12: #4 merged; #5 ingest PR opened
 - 2026-12-12: #5 merged; #6 reviewed knowledge base PR opened
 - 2026-12-12: #6 merged (M1 done); #7 LLM provider interface PR opened
+- 2026-12-13: #7 merged; #8 chat system prompt PR opened
