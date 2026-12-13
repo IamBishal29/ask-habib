@@ -27,7 +27,10 @@ type FileName = keyof typeof knowledgeFiles;
 const DRAFT = /\.draft\./;
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
-export const defaultKnowledgeDir = path.join(process.cwd(), "knowledge");
+export const defaultKnowledgeDir = path.join(
+  /* turbopackIgnore: true */ process.cwd(),
+  "knowledge",
+);
 
 /**
  * Loads and validates the reviewed knowledge base. Draft files (`*.draft.*`) are skipped.
@@ -37,7 +40,9 @@ export async function loadKnowledgeBase(dir = defaultKnowledgeDir): Promise<Know
   const issues: string[] = [];
   const data = new Map<FileName, unknown>();
 
-  const yamlFiles = (await readdir(dir)).filter((f) => /\.ya?ml$/.test(f) && !DRAFT.test(f));
+  const yamlFiles = (await readdir(/* turbopackIgnore: true */ dir)).filter(
+    (f) => /\.ya?ml$/.test(f) && !DRAFT.test(f),
+  );
   for (const file of yamlFiles) {
     if (!(file in knowledgeFiles)) {
       issues.push(
@@ -80,7 +85,7 @@ async function parseFile(dir: string, name: FileName, issues: string[]): Promise
   const spec = knowledgeFiles[name];
   let raw: unknown;
   try {
-    raw = parseYaml(await readFile(path.join(dir, name), "utf8"));
+    raw = parseYaml(await readFile(path.join(/* turbopackIgnore: true */ dir, name), "utf8"));
   } catch (error) {
     issues.push(`${name}: YAML error: ${(error as Error).message.split("\n")[0]}`);
     return undefined;
@@ -110,14 +115,18 @@ function validate(schema: z.ZodType, value: unknown, where: string, issues: stri
 async function loadNotes(notesDir: string, issues: string[]): Promise<Note[]> {
   let files: string[];
   try {
-    files = (await readdir(notesDir)).filter((f) => f.endsWith(".md") && !DRAFT.test(f)).sort();
+    files = (await readdir(/* turbopackIgnore: true */ notesDir))
+      .filter((f) => f.endsWith(".md") && !DRAFT.test(f))
+      .sort();
   } catch {
     return []; // notes/ is optional
   }
   const notes: Note[] = [];
   for (const file of files) {
     const where = `notes/${file}`;
-    const match = FRONT_MATTER.exec(await readFile(path.join(notesDir, file), "utf8"));
+    const match = FRONT_MATTER.exec(
+      await readFile(path.join(/* turbopackIgnore: true */ notesDir, file), "utf8"),
+    );
     if (!match) {
       issues.push(`${where}: missing front matter (--- id, title ---)`);
       continue;

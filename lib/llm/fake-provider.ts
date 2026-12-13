@@ -1,0 +1,49 @@
+/** Test double for LlmProvider: scripted streams, no network. Import from tests only. */
+import { APICallError, simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+
+import type { LlmProvider } from "./providers";
+
+const usage = {
+  inputTokens: { total: 120, noCache: 120, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 7, text: 7, reasoning: undefined },
+};
+
+// Stream part type, derived from the mock model so it tracks the SDK version.
+type DoStream = NonNullable<ConstructorParameters<typeof MockLanguageModelV4>[0]>["doStream"];
+type StreamResult = Awaited<ReturnType<Extract<DoStream, (...args: never[]) => unknown>>>;
+export type Chunk = StreamResult["stream"] extends ReadableStream<infer C> ? C : never;
+
+/** A complete, successful stream that says `words`. */
+export function textChunks(words: string[], extra: Chunk[] = []): Chunk[] {
+  return [
+    { type: "text-start", id: "t" },
+    ...words.map((delta) => ({ type: "text-delta", id: "t", delta })),
+    ...extra,
+    { type: "text-end", id: "t" },
+    {
+      type: "finish",
+      finishReason: { unified: "stop", raw: undefined },
+      logprobs: undefined,
+      usage,
+    },
+  ] as Chunk[];
+}
+
+export function fakeProvider(name: LlmProvider["name"], behaviour: "throw429" | Chunk[]) {
+  const model = new MockLanguageModelV4({
+    doStream: async () => {
+      if (behaviour === "throw429") {
+        throw new APICallError({
+          message: "quota",
+          url: "https://example.test",
+          requestBodyValues: {},
+          statusCode: 429,
+          isRetryable: true,
+        });
+      }
+      return { stream: simulateReadableStream<Chunk>({ chunks: behaviour }) };
+    },
+  });
+  return { name, modelId: `${name}-model`, model } satisfies LlmProvider;
+}

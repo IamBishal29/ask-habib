@@ -1,4 +1,5 @@
 # lib/guardrails
 
-Scope guard, prompt-injection handling, citation validation and the number check.
-Built in M2 and M4.
+- `citations.ts`: checks inline `[section-id]` markers while the answer streams.
+
+Still to come: number check (#10), scope guard and prompt-injection handling (#19).

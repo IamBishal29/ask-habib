@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Read from disk at runtime, so Vercel must bundle them. Raw CVs must never ship.
+  outputFileTracingIncludes: {
+    "/api/chat": ["./knowledge/*.yaml", "./knowledge/notes/*.md", "./prompts/*.md"],
+  },
+  outputFileTracingExcludes: {
+    "/*": ["./knowledge/source/**/*", "./knowledge/**/*.draft.*"],
+  },
   turbopack: {
     rules: {
       "*.css": {
