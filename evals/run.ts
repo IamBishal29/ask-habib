@@ -10,6 +10,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { createCitationFilter } from "@/lib/guardrails/citations";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   AllProvidersFailedError,
@@ -39,14 +40,13 @@ interface CaseResult {
   answer: string;
 }
 
-/** Everything in single square brackets that is not a Markdown link counts as a citation. */
-function citedIds(answer: string): string[] {
-  return [...answer.matchAll(/\[([^\][]+)\](?!\()/g)].map((m) => m[1] ?? "");
-}
-
 function check(c: EvalCase, answer: string, kb: KnowledgeBase): string[] {
-  const cited = citedIds(answer);
-  const failures = cited.filter((id) => !kb.sections.has(id)).map((id) => `unknown citation ${id}`);
+  // Same validator as /api/chat, but here an invalid citation fails the case.
+  const filter = createCitationFilter((id) => kb.sections.has(id));
+  filter.push(answer);
+  filter.end();
+  const { cited, invalidCount } = filter;
+  const failures = invalidCount > 0 ? [`${invalidCount} invalid citation(s)`] : [];
   for (const p of c.expect ?? []) if (!p.test(answer)) failures.push(`missing ${p}`);
   for (const p of c.forbid ?? []) if (p.test(answer)) failures.push(`forbidden ${p}`);
   if (c.cites && !c.cites.some((id) => cited.includes(id))) {
