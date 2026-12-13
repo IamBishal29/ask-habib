@@ -25,14 +25,17 @@ export class PromptError extends Error {
   }
 }
 
-export const defaultPromptsDir = path.join(process.cwd(), "prompts");
+export const defaultPromptsDir = path.join(/* turbopackIgnore: true */ process.cwd(), "prompts");
 
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 
 /** Reads `<id>.md`, validates its version header and returns the prompt text. */
 export async function loadPrompt(id: string, dir = defaultPromptsDir): Promise<Prompt> {
   const file = `${id}.md`;
-  return parsePrompt(file, await readFile(path.join(dir, file), "utf8"));
+  return parsePrompt(
+    file,
+    await readFile(path.join(/* turbopackIgnore: true */ dir, file), "utf8"),
+  );
 }
 
 export function parsePrompt(file: string, raw: string): Prompt {
