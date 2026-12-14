@@ -28,7 +28,11 @@ const MAX_EVIDENCE = 3;
  * if a quote really occurs in the section it names, so an invented skill cannot pass, whatever
  * the model or the job description says.
  */
-export function verifyAssessment(assessment: Assessment, kb: KnowledgeBase): JdMatchResult {
+export function verifyAssessment(
+  assessment: Assessment,
+  jobDescription: string,
+  kb: KnowledgeBase,
+): JdMatchResult {
   const texts = renderSections(kb);
   const named = indexSkillNames(kb);
   const result: JdMatchResult = { matches: [], notEvidenced: [], gaps: [], citations: [] };
@@ -70,11 +74,22 @@ export function verifyAssessment(assessment: Assessment, kb: KnowledgeBase): JdM
     for (const { sectionId } of evidence.slice(0, MAX_EVIDENCE)) cited.add(sectionId);
   }
 
+  // The model sometimes skips a requirement. Skills that are named in both texts need no model.
+  for (const listed of named.values()) {
+    const covered = result.matches.some((m) => containsQuote(m.requirement, listed.quote));
+    if (covered || !containsQuote(jobDescription, listed.quote)) continue;
+    result.matches.push({ requirement: listed.quote, evidence: [listed] });
+    cited.add(listed.sectionId);
+  }
+
   result.citations = [...cited].flatMap((id) => kb.sections.get(id) ?? []);
   return result;
 }
 
-/** Every listed skill and technology, with the best place to see it: in use before in a list. */
+/**
+ * Every listed skill, technology and spoken language, with the best place to see it: in use
+ * before in a list.
+ */
 function indexSkillNames(kb: KnowledgeBase): Map<string, Evidence> {
   const index = new Map<string, Evidence>();
   const add = (sectionId: string, names: string[]) => {
@@ -85,6 +100,7 @@ function indexSkillNames(kb: KnowledgeBase): Map<string, Evidence> {
   };
   for (const { id, tech } of [...kb.experience, ...kb.projects]) add(id, tech);
   for (const { id, items } of kb.skills) add(id, items);
+  for (const { id, language } of kb.languages) add(id, [language]);
   return index;
 }
 
