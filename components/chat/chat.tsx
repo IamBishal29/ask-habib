@@ -9,6 +9,7 @@ import type { ChatUIMessage } from "@/lib/chat/events";
 
 import { Composer } from "./composer";
 import { AnswerMessage, Thinking, UserMessage } from "./message";
+import { Welcome } from "./welcome";
 
 /** Re-render at most this often while tokens arrive. */
 const THROTTLE_MS = 50;
@@ -31,6 +32,18 @@ export function Chat() {
     if (element && following.current) element.scrollTop = element.scrollHeight;
   }, [messages, status]);
 
+  function ask(text: string) {
+    following.current = true;
+    void sendMessage({ text });
+  }
+
+  function askSuggestion(question: string) {
+    // The clicked button disappears, which would drop keyboard focus. The input is not the
+    // target, because focusing it opens the on-screen keyboard over the answer.
+    scroller.current?.focus();
+    ask(question);
+  }
+
   return (
     <>
       <div
@@ -44,12 +57,7 @@ export function Chat() {
         className="focus-visible:ring-ring/50 min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-inset"
       >
         <div className="mx-auto w-full max-w-2xl px-4 py-6">
-          {messages.length === 0 && (
-            <p className="text-muted-foreground py-16 text-center">
-              Ask about Habib&apos;s experience, skills and projects. Answers come only from his
-              reviewed CV data.
-            </p>
-          )}
+          {messages.length === 0 && <Welcome onAsk={askSuggestion} />}
           <ol className="space-y-6">
             {messages.map((message) =>
               message.role === "user" ? (
@@ -84,14 +92,7 @@ export function Chat() {
       </p>
 
       <div className="mx-auto w-full max-w-2xl px-4 pb-4">
-        <Composer
-          busy={busy}
-          onSend={(text) => {
-            following.current = true;
-            void sendMessage({ text });
-          }}
-          onStop={() => void stop()}
-        />
+        <Composer busy={busy} onSend={ask} onStop={() => void stop()} />
       </div>
     </>
   );

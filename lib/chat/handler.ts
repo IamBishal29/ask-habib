@@ -25,6 +25,7 @@ import {
 } from "@/lib/prompts";
 import { cvUrl } from "@/lib/site";
 
+import { publicContact } from "./contact";
 import type { ChatError, ChatErrorCode, ChatUIMessage, Citation, Refusal } from "./events";
 import { chatRequestSchema, trimHistory, type ChatMessage } from "./request";
 
@@ -162,9 +163,7 @@ function streamAnswer(
 function describeRefusal(answer: string, kb: KnowledgeBase): Refusal | undefined {
   const reason = detectRefusal(answer);
   if (!reason) return undefined;
-  // Listed one by one, so a new knowledge-base field is never published by accident.
-  const { email, phone, linkedin, github, website } = kb.contact;
-  return { reason, contact: { email, phone, linkedin, github, website }, cvUrl };
+  return { reason, contact: publicContact(kb), cvUrl };
 }
 
 /** Streams one text part through the citation filter and returns what was sent. */

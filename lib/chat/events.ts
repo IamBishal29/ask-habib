@@ -1,7 +1,9 @@
 import type { UIMessage } from "ai";
 
 import type { RefusalReason } from "@/lib/guardrails/refusal";
-import type { Contact, SectionKind } from "@/lib/knowledge";
+import type { SectionKind } from "@/lib/knowledge";
+
+import type { PublicContact } from "./contact";
 
 export interface Citation {
   id: string;
@@ -12,7 +14,7 @@ export interface Citation {
 /** What to offer when the bot cannot answer. Facts come from the knowledge base, not the model. */
 export interface Refusal {
   reason: RefusalReason;
-  contact: Omit<Contact, "id">;
+  contact: PublicContact;
   cvUrl: string;
 }
 

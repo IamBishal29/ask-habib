@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatResult } from "@/lib/chat/events";
+import { SUGGESTED_QUESTIONS } from "@/lib/chat/suggestions";
 
 import { Chat } from "./chat";
 
@@ -86,7 +87,7 @@ describe("Chat", () => {
     await ask();
     api.send({ type: "start" });
     api.answer("I don't have that information.");
-    const contact = { email: "habib@example.com", phone: "+880 1700-000000" };
+    const contact = { email: "habib@example.com", phone: "+880 1700-000000", location: "Dhaka" };
     api.finish({ refusal: { reason: "unknown", contact, cvUrl: "/cv.pdf" } });
 
     const email = await screen.findByRole("link", { name: "habib@example.com" });
@@ -94,6 +95,21 @@ describe("Chat", () => {
     const phone = screen.getByRole("link", { name: contact.phone });
     expect(phone.getAttribute("href")).toBe("tel:+8801700000000");
     expect(screen.getByRole("link", { name: /Download CV/ }).getAttribute("href")).toBe("/cv.pdf");
+  });
+
+  it("sends a suggested question on click and keeps focus on the page", async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(<Chat />);
+    const question = SUGGESTED_QUESTIONS[0];
+    await user.click(screen.getByRole("button", { name: question }));
+
+    await waitFor(() => expect(api.fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(api.fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      messages: [{ role: "user", content: question }],
+    });
+    expect(screen.queryByRole("list", { name: "Suggested questions" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Conversation" }));
   });
 
   it("shows an API error and retries the same question", async () => {
