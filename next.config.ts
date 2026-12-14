@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Read from disk at runtime, so Vercel must bundle them. Raw CVs must never ship.
   outputFileTracingIncludes: {
+    "/": ["./knowledge/*.yaml", "./knowledge/notes/*.md"],
     "/api/chat": ["./knowledge/*.yaml", "./knowledge/notes/*.md", "./prompts/*.md"],
   },
   outputFileTracingExcludes: {
