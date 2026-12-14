@@ -1,0 +1,45 @@
+import type { z } from "zod";
+
+import { AllProvidersFailedError } from "@/lib/llm";
+
+export type ApiErrorCode = "invalid_request" | "ai_busy" | "internal_error";
+
+/** JSON body of every non-200 response. */
+export interface ApiError {
+  error: { code: ApiErrorCode; message: string; issues?: string[] };
+}
+
+function errorResponse(status: number, code: ApiErrorCode, message: string, issues?: string[]) {
+  const body: ApiError = { error: { code, message, ...(issues && { issues }) } };
+  return Response.json(body, { status });
+}
+
+type ParsedBody<T> = { ok: true; data: T } | { ok: false; response: Response };
+
+/** Validates a JSON body. On failure, returns the 400 response that lists every problem. */
+export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<ParsedBody<T>> {
+  const invalid = (issues: string[]) => ({
+    ok: false as const,
+    response: errorResponse(400, "invalid_request", "The request is not valid.", issues),
+  });
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch {
+    return invalid(["body: must be valid JSON"]);
+  }
+  const result = schema.safeParse(json);
+  if (result.success) return { ok: true, data: result.data };
+  return invalid(result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`));
+}
+
+/** Turns an exception into a response that gives nothing away. `route` names it in the log. */
+export function failureResponse(error: unknown, request: Request, route: string): Response {
+  if (request.signal.aborted) return new Response(null, { status: 499 }); // client left
+  if (error instanceof AllProvidersFailedError) {
+    return errorResponse(503, "ai_busy", "The AI is busy. Please try again in a minute.");
+  }
+  // Name only: messages of unexpected errors could contain user text.
+  console.error(`${route}_error ${error instanceof Error ? error.name : "unknown"}`);
+  return errorResponse(500, "internal_error", "Something went wrong.");
+}

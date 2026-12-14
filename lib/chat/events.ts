@@ -44,10 +44,3 @@ export interface ChatRevision {
 
 /** Message type shared by the route and the chat UI; data arrives as `data-<name>` parts. */
 export type ChatUIMessage = UIMessage<never, { result: ChatResult; revision: ChatRevision }>;
-
-export type ChatErrorCode = "invalid_request" | "ai_busy" | "internal_error";
-
-/** JSON body of every non-200 response. */
-export interface ChatError {
-  error: { code: ChatErrorCode; message: string; issues?: string[] };
-}

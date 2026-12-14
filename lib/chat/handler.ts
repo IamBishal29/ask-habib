@@ -4,12 +4,12 @@ import {
   type UIMessageStreamWriter,
 } from "ai";
 
+import { failureResponse, parseBody } from "@/lib/api/http";
 import { createCitationFilter } from "@/lib/guardrails/citations";
 import { createNumberCheck, type NumberCheck } from "@/lib/guardrails/numbers";
 import { detectRefusal } from "@/lib/guardrails/refusal";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
-  AllProvidersFailedError,
   createProviders,
   streamCompletion,
   type CompletionStream,
@@ -26,8 +26,8 @@ import {
 import { cvUrl } from "@/lib/site";
 
 import { publicContact } from "./contact";
-import type { ChatError, ChatErrorCode, ChatUIMessage, Citation, Refusal } from "./events";
-import { chatRequestSchema, trimHistory, type ChatMessage } from "./request";
+import type { ChatUIMessage, Citation, Refusal } from "./events";
+import { chatRequestSchema, trimHistory } from "./request";
 
 const MAX_OUTPUT_TOKENS = 600; // ADR 0002
 /** Short, because the visitor is already reading the first answer. */
@@ -52,16 +52,14 @@ export interface ChatDeps {
 /** POST /api/chat: validate, call the model, stream the checked answer. */
 export function createChatHandler(deps: ChatDeps) {
   return async function POST(request: Request): Promise<Response> {
-    const body = await parseBody(request);
-    if (!body.ok) {
-      return errorResponse(400, "invalid_request", "The request is not valid.", body.issues);
-    }
+    const body = await parseBody(request, chatRequestSchema);
+    if (!body.ok) return body.response;
 
     try {
       const grounding = await deps.grounding();
       const { prompt, retryPrompt } = grounding;
       const providers = deps.providers();
-      const messages = trimHistory(body.messages);
+      const messages = trimHistory(body.data.messages);
       const options = { signal: request.signal, log: deps.log };
 
       const first = await streamCompletion(
@@ -86,35 +84,9 @@ export function createChatHandler(deps: ChatDeps) {
         ),
       );
     } catch (error) {
-      if (request.signal.aborted) return new Response(null, { status: 499 }); // client left
-      if (error instanceof AllProvidersFailedError) {
-        return errorResponse(503, "ai_busy", "The AI is busy. Please try again in a minute.");
-      }
-      // Name only: messages of unexpected errors could contain user text.
-      console.error(`chat_error ${error instanceof Error ? error.name : "unknown"}`);
-      return errorResponse(500, "internal_error", "Something went wrong.");
+      return failureResponse(error, request, "chat");
     }
   };
-}
-
-type ParsedBody = { ok: true; messages: ChatMessage[] } | { ok: false; issues: string[] };
-
-async function parseBody(request: Request): Promise<ParsedBody> {
-  let json: unknown;
-  try {
-    json = await request.json();
-  } catch {
-    return { ok: false, issues: ["body: must be valid JSON"] };
-  }
-  const result = chatRequestSchema.safeParse(json);
-  if (result.success) return { ok: true, messages: result.data.messages };
-  const issues = result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`);
-  return { ok: false, issues };
-}
-
-function errorResponse(status: number, code: ChatErrorCode, message: string, issues?: string[]) {
-  const body: ChatError = { error: { code, message, ...(issues && { issues }) } };
-  return Response.json(body, { status });
 }
 
 /**
