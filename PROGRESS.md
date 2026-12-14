@@ -2,11 +2,11 @@
 
 ## Current
 - Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #14 citation chips (PR open, waiting for review)
-- Branch: `feat/14-citation-chips`
-- Next step: Syed merges the PR; `/next-task` starts #15 (`/resume` page)
-- For #15: chips link to `/resume#<section-id>` (`resumeSectionUrl` in `lib/site.ts`) and lead
-  to a 404 until the page exists. Test that every ID in `kb.sections` has an anchor
+- Issue: #15 static resume page (PR open, waiting for review)
+- Branch: `feat/15-resume-page`
+- Next step: Syed merges the PR; `/next-task` starts #16 (`/api/jd-match` route)
+- For #20: the chat's error box already links to `/resume`; the "AI busy" message is still plain
+- For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
 - For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
   AI/LLM tools". Consider a prompt rule against such hedging, with an eval run
 - Do not deploy publicly before #18: `/api/chat` has no rate limit yet
@@ -57,6 +57,9 @@
   are read at build time
 - #14: source chips under each answer (`components/chat/sources.tsx`), built only from the
   final event's checked citations; they open in a new tab to keep the conversation
+- #15: static `/resume` from the knowledge base (`components/resume`), anchors = section IDs
+  (tested against the real knowledge base), metadata + JSON-LD without email/phone, print
+  styles, Resume link in the header
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -101,3 +104,4 @@
 - 2026-12-14: #11 merged (M2 done); #12 chat interface PR opened
 - 2026-12-14: #12 merged; #13 welcome screen PR opened
 - 2026-12-14: #13 merged; #14 citation chips PR opened
+- 2026-12-14: #14 merged; #15 resume page PR opened
