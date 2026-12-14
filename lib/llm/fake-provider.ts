@@ -30,6 +30,20 @@ export function textChunks(words: string[], extra: Chunk[] = []): Chunk[] {
   ] as Chunk[];
 }
 
+/** A provider for `completeObject`: answers each call with the next text; the last one repeats. */
+export function fakeObjectProvider(name: LlmProvider["name"], ...texts: string[]) {
+  let call = 0;
+  const model = new MockLanguageModelV4({
+    doGenerate: async () => ({
+      content: [{ type: "text", text: texts[Math.min(call++, texts.length - 1)] ?? "" }],
+      finishReason: { unified: "stop", raw: undefined },
+      usage,
+      warnings: [],
+    }),
+  });
+  return { name, modelId: `${name}-model`, model } satisfies LlmProvider;
+}
+
 /** Plays one behaviour per call; the last one repeats. */
 export function fakeProvider(name: LlmProvider["name"], ...behaviours: ("throw429" | Chunk[])[]) {
   let call = 0;

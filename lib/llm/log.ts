@@ -1,6 +1,7 @@
 import type { ProviderName } from "./providers";
 
-export type AttemptOutcome = "ok" | "rate_limited" | "server_error" | "timeout" | "error";
+export type AttemptOutcome =
+  "ok" | "rate_limited" | "server_error" | "timeout" | "invalid_output" | "error";
 
 /**
  * Everything we log about LLM calls. The type has no field for prompt text, answers or IPs,

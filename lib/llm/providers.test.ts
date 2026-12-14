@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_MODELS, createProviders } from "./providers";
+import { DEFAULT_MODELS, GROQ_JSON_MODEL, createJsonProviders, createProviders } from "./providers";
 
 describe("createProviders", () => {
   it("orders Groq before Gemini (ADR 0004) with default models", () => {
@@ -25,5 +25,17 @@ describe("createProviders", () => {
 
   it("returns no providers when no keys are set", () => {
     expect(createProviders({})).toEqual([]);
+  });
+});
+
+describe("createJsonProviders", () => {
+  it("swaps only the Groq model and keeps its reasoning low (ADR 0006)", () => {
+    const keys = { GEMINI_API_KEY: "g", GROQ_API_KEY: "q", GROQ_MODEL: "chat-only" };
+    const [groq, gemini] = createJsonProviders(keys);
+    expect(groq).toMatchObject({
+      modelId: GROQ_JSON_MODEL,
+      providerOptions: { groq: { reasoningEffort: "low" } },
+    });
+    expect(gemini?.modelId).toBe(DEFAULT_MODELS.gemini);
   });
 });

@@ -19,6 +19,12 @@ export const DEFAULT_MODELS = {
   groq: "qwen/qwen3.8-27b",
 } as const;
 
+/**
+ * Groq model for structured output (ADR 0006). The chat model often breaks the JSON schema;
+ * this one is held to it by Groq. Its free limits are separate from the chat model's.
+ */
+export const GROQ_JSON_MODEL = "openai/gpt-oss-20b";
+
 export type ProviderName = keyof typeof DEFAULT_MODELS;
 
 /** Adapter: the rest of the app only sees this shape, never a vendor SDK. */
@@ -38,6 +44,9 @@ export interface LlmProvider {
 const GEMINI_OPTIONS: ProviderOptions = {
   google: { thinkingConfig: { thinkingLevel: "minimal" } },
 };
+
+/** gpt-oss always reasons before it answers; "low" keeps that from using up the output budget. */
+const GROQ_JSON_OPTIONS: ProviderOptions = { groq: { reasoningEffort: "low" } };
 
 type Env = Record<string, string | undefined>;
 
@@ -63,4 +72,12 @@ export function createProviders(env: Env = process.env): LlmProvider[] {
     });
   }
   return providers;
+}
+
+/** The same order for structured output, with the Groq model that keeps to a JSON schema. */
+export function createJsonProviders(env: Env = process.env): LlmProvider[] {
+  const modelId = env.GROQ_JSON_MODEL || GROQ_JSON_MODEL;
+  return createProviders({ ...env, GROQ_MODEL: modelId }).map((provider) =>
+    provider.name === "groq" ? { ...provider, providerOptions: GROQ_JSON_OPTIONS } : provider,
+  );
 }
