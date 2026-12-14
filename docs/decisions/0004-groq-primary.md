@@ -5,6 +5,7 @@
 - Date: 2026-12-13
 - Deciders: Syed Ahasan Habib
 - Corrected 2026-12-14 (#11): the first version missed Groq's daily token limit
+- Corrected 2026-12-14 (#16): requests per day, and a limit on output tokens per minute
 
 ## Context
 
@@ -12,9 +13,10 @@ ADR 0003 made Gemini the primary provider. Measured since then on our free accou
 
 | | Groq `qwen/qwen3.8-27b` | Gemini `gemini-3.5-flash` |
 | --- | --- | --- |
-| Requests per day | 1,000 | **20** |
+| Requests per day | **100** (response header, 2026-12-14; 1,000 before) | **20** |
 | Tokens per day | **200,000** (about 60 questions) | not measured |
 | Tokens per minute | 8,000 (about 2 questions) | not measured |
+| Output tokens per minute | **1,000**; the request's maximum counts, not only what it uses | not measured |
 | First token | about 0.2-0.5 s | 0.9-17 s, with some timeouts and 5xx |
 | Eval, prompt `chat-system@1` | 13/13 | not scored (daily quota used up) |
 

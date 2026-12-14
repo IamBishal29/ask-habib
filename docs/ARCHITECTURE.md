@@ -65,6 +65,8 @@ flowchart TB
 | `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
 | `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
+| `lib/jd-match` | `/api/jd-match` handler; checks the model's quotes against the knowledge base | Route tests with a fake LLM; `pnpm evals:jd` |
+| `lib/api` | Shared by the routes: body validation and error responses | Route tests |
 | `lib/chat` | `/api/chat` handler: request schema, history trimming, stream events; dependencies are passed in | Route tests with a fake LLM |
 | `components/chat` | Chat UI: streamed Markdown, notices, refusal card, composer ([ADR 0005](decisions/0005-chat-ui-libraries.md)) | Component tests; Playwright at 360 px |
 | `components/resume`, `app/resume` | Static resume page; each section's anchor is its knowledge-base ID | Anchor test on the real knowledge base; Playwright without JavaScript and in print |
@@ -122,9 +124,18 @@ retry cannot start, the final event carries a caveat (settled in #10).
 
 ## JD match flow
 
-Same pipeline as chat with a different prompt (`prompts/jd-match.md`) and a structured
-output: `{ matches[], gaps[], citations[] }`. Every match must cite a section ID that
-exists; a match without a valid citation is moved to "not evidenced".
+`POST /api/jd-match` with `{ jobDescription }` (50 to 6,000 characters) returns plain JSON, not
+a stream: `{ matches[], notEvidenced[], gaps[], citations[] }`.
+
+1. The model lists the requirements and, for each match, quotes the knowledge base word for word
+   (`prompts/jd-match.md`, JSON schema). It has no field for free text about Habib.
+2. `lib/jd-match/verify.ts` looks up every quote in the section it names. A match without a quote
+   that is really there becomes "not evidenced".
+3. A requirement that exactly equals a listed skill or technology is always a match, whatever the
+   model said.
+
+Broken JSON is retried once and then goes to the next provider. See
+[ADR 0006](decisions/0006-jd-match-quotes-and-model.md).
 
 ## Ingest flow (offline, on Syed's machine)
 
