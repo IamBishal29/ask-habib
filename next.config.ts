@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     "/": ["./knowledge/*.yaml", "./knowledge/notes/*.md"],
     "/resume": ["./knowledge/*.yaml", "./knowledge/notes/*.md"],
     "/api/chat": ["./knowledge/*.yaml", "./knowledge/notes/*.md", "./prompts/*.md"],
+    "/api/jd-match": ["./knowledge/*.yaml", "./knowledge/notes/*.md", "./prompts/*.md"],
   },
   outputFileTracingExcludes: {
     "/*": ["./knowledge/source/**/*", "./knowledge/**/*.draft.*"],

@@ -8,6 +8,7 @@ import { estimateTokens, loadKnowledgeBase, type KnowledgeBase } from "@/lib/kno
 
 import { buildChatSystemPrompt } from "./chat";
 import { fillSlots } from "./fill";
+import { buildJdMatchPrompt } from "./jd-match";
 import { defaultPromptsDir, loadPrompt, parsePrompt } from "./load";
 
 const fixture = path.join(process.cwd(), "lib/knowledge/__fixtures__/valid");
@@ -63,6 +64,17 @@ describe("fillSlots", () => {
     expect(() => fillSlots(prompt, { one: "x", two: "y", three: "z" })).toThrow(/missing slot/);
     const twice = { ...prompt, body: "{{one}} {{one}}" };
     expect(() => fillSlots(twice, { one: "x" })).toThrow(/more than once/);
+  });
+});
+
+describe("buildJdMatchPrompt", () => {
+  it("embeds every section ID and stays within the instruction budget", async () => {
+    const kb = await loadKnowledgeBase(fixture);
+    const { system, promptVersion } = await buildJdMatchPrompt(kb);
+    expect(promptVersion).toMatch(/^jd-match@\d+$/);
+    for (const id of kb.sections.keys()) expect(system).toContain(`[${id}]`);
+    const { body } = await loadPrompt("jd-match");
+    expect(estimateTokens(body)).toBeLessThanOrEqual(1_000);
   });
 });
 
