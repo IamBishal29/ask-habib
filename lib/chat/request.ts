@@ -2,14 +2,7 @@ import { z } from "zod";
 
 import { estimateTokens } from "@/lib/knowledge";
 
-/** Limits from ADR 0002: last 6 turns, about 1,500 tokens of conversation. */
-export const CHAT_LIMITS = {
-  questionChars: 2_000,
-  answerChars: 8_000,
-  messages: 50,
-  historyMessages: 12,
-  historyTokens: 1_500,
-} as const;
+import { CHAT_LIMITS } from "./limits";
 
 /**
  * Only `user` and `assistant` roles are accepted: instructions come from the server, so a

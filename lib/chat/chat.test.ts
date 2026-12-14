@@ -8,7 +8,8 @@ import { fakeProvider, textChunks, type Chunk } from "@/lib/llm/fake-provider";
 import { cvUrl } from "@/lib/site";
 
 import { buildGrounding, createChatHandler, type ChatGrounding } from "./handler";
-import { CHAT_LIMITS, trimHistory, type ChatMessage } from "./request";
+import { CHAT_LIMITS } from "./limits";
+import { trimHistory, type ChatMessage } from "./request";
 
 const fixture = path.join(process.cwd(), "lib/knowledge/__fixtures__/valid");
 let grounding: ChatGrounding;
