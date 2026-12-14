@@ -42,7 +42,7 @@ export function createJdMatchHandler(deps: JdMatchDeps) {
         },
         { signal: request.signal, log: deps.log },
       );
-      return Response.json(verifyAssessment(assessment, kb));
+      return Response.json(verifyAssessment(assessment, body.data.jobDescription, kb));
     } catch (error) {
       return failureResponse(error, request, "jd_match");
     }

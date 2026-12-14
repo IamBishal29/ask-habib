@@ -56,6 +56,7 @@ describe("verifyAssessment", () => {
     const quote = skill().items[0]!;
     const result = verifyAssessment(
       { requirements: [item("A skill", { sectionId: `[${skill().id}]`, quote })] },
+      "",
       kb,
     );
     expect(result).toEqual({
@@ -71,7 +72,7 @@ describe("verifyAssessment", () => {
     ["a quote that is not in the section", () => ({ sectionId: skill().id, quote: "Rust" })],
     ["a real quote from another section", () => ({ sectionId: "contact", quote: "Widget" })],
   ])("moves a match to notEvidenced for %s", (_, evidence) => {
-    const result = verifyAssessment({ requirements: [item("Rust", evidence())] }, kb);
+    const result = verifyAssessment({ requirements: [item("Rust", evidence())] }, "", kb);
     expect(result).toEqual({
       matches: [],
       notEvidenced: [{ requirement: "Rust" }],
@@ -81,7 +82,7 @@ describe("verifyAssessment", () => {
   });
 
   it("moves a match without evidence to notEvidenced and keeps gaps apart", () => {
-    const result = verifyAssessment({ requirements: [item("Go"), gap("Terraform")] }, kb);
+    const result = verifyAssessment({ requirements: [item("Go"), gap("Terraform")] }, "", kb);
     expect(result.notEvidenced).toEqual([{ requirement: "Go" }]);
     expect(result.gaps).toEqual([{ requirement: "Terraform" }]);
   });
@@ -89,6 +90,7 @@ describe("verifyAssessment", () => {
   it("corrects a false gap when the knowledge base lists exactly that skill", () => {
     const { matches, gaps } = verifyAssessment(
       { requirements: [gap("asp.net core"), gap("10+ years of C#"), gap("C")] },
+      "",
       kb,
     );
     expect(matches).toEqual([
@@ -102,14 +104,30 @@ describe("verifyAssessment", () => {
 
   it("puts a quote that names the skill before a real quote that does not", () => {
     const vague = { sectionId: "exp-acme-2021", quote: "Cut API latency by 40%." };
-    const { matches } = verifyAssessment({ requirements: [item("C#", vague)] }, kb);
+    const { matches } = verifyAssessment({ requirements: [item("C#", vague)] }, "", kb);
     expect(matches[0]?.evidence).toEqual([{ sectionId: "exp-acme-2021", quote: "C#" }, vague]);
+  });
+
+  it("adds skills the model skipped when both texts name them", () => {
+    const jobDescription = "You know C# and TypeScript. JavaScript and SQLite are a plus.";
+    const listed = [item("C# experience", { sectionId: "exp-acme-2021", quote: "C#" })];
+    const { matches, gaps, citations } = verifyAssessment(
+      { requirements: listed },
+      jobDescription,
+      kb,
+    );
+    // C# is already covered; "SQL" is not in "SQLite"; a missing skill is never invented.
+    expect(matches.map((m) => m.requirement)).toEqual(["C# experience", "TypeScript"]);
+    expect(matches[1]?.evidence).toEqual([{ sectionId: "proj-widget", quote: "TypeScript" }]);
+    expect(gaps).toEqual([]);
+    expect(citations.map((c) => c.id)).toEqual(["exp-acme-2021", "proj-widget"]);
   });
 
   it("limits length and number, and drops duplicates and empty entries", () => {
     const many = Array.from({ length: 30 }, (_, i) => gap(`Skill ${i}`));
     const { gaps } = verifyAssessment(
       { requirements: [gap(" "), gap("x".repeat(500)), gap("Skill 0"), ...many] },
+      "",
       kb,
     );
     expect(gaps).toHaveLength(JD_LIMITS.requirements);
@@ -119,7 +137,7 @@ describe("verifyAssessment", () => {
 });
 
 describe("POST /api/jd-match", () => {
-  const jobDescription = "We are looking for an engineer who knows C# and Terraform very well.";
+  const jobDescription = "We are looking for an engineer who knows Rust and Terraform very well.";
 
   function post(body: unknown, providers: LlmProvider[] = [], log = vi.fn()) {
     const handler = createJdMatchHandler({

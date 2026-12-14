@@ -2,13 +2,14 @@
 
 ## Current
 - Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #16 JD match route (PR open, waiting for review)
-- Branch: `feat/16-jd-match-api`
-- Next step: Syed merges the PR; `/next-task` starts #17 (JD match page), the last issue of M3
+- Issue: #16 JD match route merged (PR #40); follow-up fix PR open, waiting for review
+- Branch: `fix/16-jd-match-completeness`
+- Next step: Syed merges the fix PR; `/next-task` starts #17 (JD match page), the last issue of M3
 - For #17: types and limits for the browser are in `lib/jd-match/types.ts`. All lists empty =
-  no requirements found. Say that a gap means "not in his profile", not "he lacks it"
+  no requirements found. Quotes can be a whole paragraph, so shorten them on screen. Say that a gap means "not in his profile", not "he lacks it"
 - For #18: Groq allows 100 requests/day per model and 1,000 output tokens/minute, where the
   request's maximum counts (ADR 0004). That is only 1-2 answers per minute before the fallback
+- For #22: repeat each case; a single run hid an unstable one (`--repeat` in `evals/jd-match.ts`)
 - For #20: the chat's error box already links to `/resume`; the "AI busy" message is still plain
 - For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
 - For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
@@ -66,8 +67,9 @@
   styles, Resume link in the header
 - #16: `POST /api/jd-match` (`lib/jd-match`): the model must quote the knowledge base and the
   server checks every quote; exact skill names are matched in code. Groq `openai/gpt-oss-20b`
-  for JSON only (ADR 0006, Syed's decision). `pnpm evals:jd`: Groq 3/3; Gemini 1/1, 2 not
-  scored (outages). Shared `lib/api/http.ts`; bad JSON is retried once
+  for JSON only (ADR 0006, Syed's decision). After the merge: good fit was only 2/5 stable, so
+  listed skill names are now also looked up in the job description, prompt `jd-match` v2. Groq
+  over 3 runs: 3/3 good fit, 3/3 poor fit, no false match under injection. Gemini not scored on v2. Shared `lib/api/http.ts`; bad JSON is retried once
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -114,3 +116,4 @@
 - 2026-12-14: #13 merged; #14 citation chips PR opened
 - 2026-12-14: #14 merged; #15 resume page PR opened
 - 2026-12-14: #15 merged; #16 JD match route PR opened
+- 2026-12-14: #16 merged (PR #40); follow-up fix for skipped requirements opened

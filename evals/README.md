@@ -17,7 +17,8 @@ chat prompt: 6 known answers and 10 traps. Issue #22 grows it to about 40.
 
 `pnpm evals:jd` (`jd-match.ts`) checks the job description match: 3 fictional job descriptions, a
 good fit, a poor fit and one with a prompt injection. It uses a different Groq model with its own
-limits (ADR 0006).
+limits (ADR 0006). Use `--only good-fit --repeat 5` to see how stable a case is: one run proves
+little.
 
 Runs manually or through the `Evals` GitHub Action (`workflow_dispatch`), never on every PR.
 Reports go to `evals/reports/` (git-ignored).

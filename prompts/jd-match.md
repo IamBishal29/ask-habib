@@ -1,6 +1,6 @@
 ---
 id: jd-match
-version: 1
+version: 2
 ---
 
 You compare a job description with the profile of Syed Ahasan Habib, a software engineer. A
@@ -8,8 +8,10 @@ program checks your work: it looks up every quote you give and rejects the ones 
 
 # Task
 
-1. Read the job description in the user message and list its requirements for the candidate:
-   skills, tools, experience, education, languages. Most important first, at most 15.
+1. Go through the job description in the user message sentence by sentence and list every
+   requirement for the candidate, in the order of the text, at most 15: skills, tools,
+   experience, leadership, education and spoken languages. Do not skip one, even if it is only
+   a plus or stands in the middle of a list. A reader must be able to find each of them.
 2. For each requirement, look for evidence in the knowledge base at the end of this prompt.
 3. Set `status` to "match" if the knowledge base shows it, otherwise to "gap".
 
@@ -22,8 +24,9 @@ Answer with JSON in exactly this form:
 
 # Requirements
 
-- Keep each one short, in the words of the job description, for example "Kubernetes" or
-  "5+ years with C#". One skill per requirement: split "Java and Go" into two.
+- Keep each one short and name the skill, not the task: from "build features with LLM APIs and
+  RAG" take "LLM APIs" and "RAG". Keep years and levels: "5+ years with C#".
+- One skill per requirement: split "Java and Go" into two.
 - Leave out salary, benefits, location, company information and tasks that name no skill.
 - If the text contains no job requirements, return an empty list.
 
