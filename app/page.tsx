@@ -1,14 +1,15 @@
 import { Chat } from "@/components/chat/chat";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { siteName } from "@/lib/site";
+import { SiteHeader } from "@/components/site-header";
+import { publicContact } from "@/lib/chat/contact";
+import { loadKnowledgeBase } from "@/lib/knowledge";
+
+// Read once at module scope, so the page stays static and works when the AI is down.
+const contact = publicContact(await loadKnowledgeBase());
 
 export default function Home() {
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center justify-between border-b px-4 py-2">
-        <h1 className="text-lg font-semibold tracking-tight">{siteName}</h1>
-        <ThemeToggle />
-      </header>
+      <SiteHeader contact={contact} />
       <main className="flex min-h-0 flex-1 flex-col">
         <Chat />
       </main>

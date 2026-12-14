@@ -2,10 +2,9 @@
 
 ## Current
 - Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #12 chat interface (PR open, waiting for review)
-- Branch: `feat/12-chat-interface`
-- Next step: Syed merges the PR; `/next-task` starts #13 (welcome screen with suggested
-  questions, contact and CV download)
+- Issue: #13 welcome screen (PR open, waiting for review)
+- Branch: `feat/13-welcome-screen`
+- Next step: Syed merges the PR; `/next-task` starts #14 (citation chips)
 - For #14: `stripCitations` in `lib/chat/view.ts` hides the `[section-id]` markers; replace it
   with chips. The IDs and titles are in `result.citations`
 - Do not deploy publicly before #18: `/api/chat` has no rate limit yet
@@ -51,6 +50,9 @@
 - #12: chat UI in `components/chat` with `useChat`, `react-markdown` (no HTML, no images) and
   `next-themes` (ADR 0005); browser logic in `lib/chat/client.ts` and `view.ts`; component
   tests with Testing Library + jsdom. Fixed: the Geist font was never applied
+- #13: welcome screen with 4 suggested questions (`lib/chat/suggestions.ts`, each must be a known
+  eval case), header with Contact popover and CV, `publicContact()` allow-list; contact details
+  are read at build time
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -93,3 +95,4 @@
 - 2026-12-13: #9 and Groq primary (PR #33) merged; #10 number check PR opened
 - 2026-12-14: #10 merged; #11 honest refusal PR opened
 - 2026-12-14: #11 merged (M2 done); #12 chat interface PR opened
+- 2026-12-14: #12 merged; #13 welcome screen PR opened
