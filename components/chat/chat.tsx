@@ -1,11 +1,13 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { createChatTransport, describeError } from "@/lib/chat/client";
 import type { ChatUIMessage } from "@/lib/chat/events";
+import { resumeUrl } from "@/lib/site";
 
 import { Composer } from "./composer";
 import { AnswerMessage, Thinking, UserMessage } from "./message";
@@ -77,7 +79,16 @@ export function Chat() {
               role="alert"
               className="border-destructive/40 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm"
             >
-              <p>{describeError(error)}</p>
+              <p>
+                {describeError(error)} You can also read{" "}
+                <Link
+                  href={resumeUrl}
+                  className="focus-visible:ring-ring rounded-sm underline underline-offset-4 outline-none focus-visible:ring-3"
+                >
+                  Habib&apos;s resume
+                </Link>
+                .
+              </p>
               <Button variant="outline" size="lg" onClick={() => void regenerate()}>
                 Try again
               </Button>
