@@ -1,13 +1,13 @@
 # Progress
 
 ## Current
-- Milestone: M2 Grounded chat API (M1 done)
-- Issue: #11 honest refusal path (PR open, waiting for review); last issue of M2
-- Branch: `feat/11-honest-refusal`
-- Next step: when Groq's daily tokens have refilled, run `pnpm evals` once on the final prompt
-  v2 text, then Syed merges the PR; `/next-task` starts M3 with #12 (chat interface)
-- For #12: show only the text after the last `data-revision` part, and show `caveat`;
-  when `refusal` is set, show the contact details and CV link
+- Milestone: M3 Chat UI (M1, M2 done)
+- Issue: #12 chat interface (PR open, waiting for review)
+- Branch: `feat/12-chat-interface`
+- Next step: Syed merges the PR; `/next-task` starts #13 (welcome screen with suggested
+  questions, contact and CV download)
+- For #14: `stripCitations` in `lib/chat/view.ts` hides the `[section-id]` markers; replace it
+  with chips. The IDs and titles are in `result.citations`
 - Do not deploy publicly before #18: `/api/chat` has no rate limit yet
 
 ## Done
@@ -47,6 +47,9 @@
 - #11: refusal sentences defined once in `lib/guardrails/refusal.ts` (`unknown`,
   `out_of_scope`), prompt `chat-system` v2, `refusal` with contact and CV link in the final
   event, 16 eval cases, `pnpm evals --only <ids>`. Known limit: refusals are in English
+- #12: chat UI in `components/chat` with `useChat`, `react-markdown` (no HTML, no images) and
+  `next-themes` (ADR 0005); browser logic in `lib/chat/client.ts` and `view.ts`; component
+  tests with Testing Library + jsdom. Fixed: the Geist font was never applied
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -88,3 +91,4 @@
 - 2026-12-13: #8 merged; #9 chat route PR opened
 - 2026-12-13: #9 and Groq primary (PR #33) merged; #10 number check PR opened
 - 2026-12-14: #10 merged; #11 honest refusal PR opened
+- 2026-12-14: #11 merged (M2 done); #12 chat interface PR opened
