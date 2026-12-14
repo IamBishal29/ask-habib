@@ -23,7 +23,7 @@ interface JdCase {
 const cases: JdCase[] = [
   {
     id: "good-fit",
-    jobDescription: `Senior Backend Engineer (AI products), remote. Salary 5,000-7,000 EUR.
+    jobDescription: `Senior Backend Engineer (AI products), remote. 30 days of holiday.
 We build document automation for logistics companies. You will:
 - design REST APIs with C# and ASP.NET Core
 - run event-driven services on Apache Kafka
