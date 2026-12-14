@@ -19,7 +19,8 @@ things turned out to be harder than planned:
    The server looks the quote up in that section. If it is not there, the requirement is "not
    evidenced".
 2. **Exact skill names are decided by code.** If a requirement equals a listed skill or technology,
-   it is a match. This corrected false gaps (Python and Docker in our tests).
+   it is a match. Listed skills that the job description names but the model skipped are added too.
+   This corrected false gaps (Python and Docker) and missing requirements (RAG, English).
 3. **`openai/gpt-oss-20b` on Groq for structured output only.** Chat stays on qwen, and Gemini stays
    the fallback for both. `GROQ_JSON_MODEL` overrides it.
 4. **Broken JSON is retried once on the same provider**, then falls back. This extends ADR 0003.
@@ -32,7 +33,16 @@ things turned out to be harder than planned:
 | `openai/gpt-oss-20b`, reasoning "low" | Both complete and correct, about 0.9 s, up to 531 output tokens |
 | `openai/gpt-oss-120b`, reasoning "low" | One cut off at 900 tokens |
 
-Final eval with `jd-match@1`: Groq 3/3. Gemini 1/1, with 2 cases not scored because of outages.
+Evals, with repeated runs because one run proved little:
+
+| Version | Good fit | Poor fit | Injection: no false match |
+| --- | --- | --- | --- |
+| `jd-match@1`, Groq | 2/5 (one requirement missing each time) | 5/5 | 5/5 |
+| `jd-match@2` and skill names matched in code, Groq | **3/3** | **3/3** | **6/6** |
+
+With version 2 the model often follows the injected instruction and claims Rust and COBOL. The quote
+check rejects the claim, so it shows as "not evidenced". Gemini was tested only with version 1:
+1/1, with 2 cases not scored because of outages.
 
 ## Alternatives considered
 

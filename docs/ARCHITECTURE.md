@@ -132,7 +132,7 @@ a stream: `{ matches[], notEvidenced[], gaps[], citations[] }`.
 2. `lib/jd-match/verify.ts` looks up every quote in the section it names. A match without a quote
    that is really there becomes "not evidenced".
 3. A requirement that exactly equals a listed skill or technology is always a match, whatever the
-   model said.
+   model said. Listed skills that the job description names but the model skipped are added.
 
 Broken JSON is retried once and then goes to the next provider. See
 [ADR 0006](decisions/0006-jd-match-quotes-and-model.md).
