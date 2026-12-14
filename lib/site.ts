@@ -3,9 +3,12 @@ export const siteName = "AskHabib";
 /** The public, sanitized CV in `public/`. */
 export const cvUrl = "/Syed_Ahasan_Habib_CV.pdf";
 
+/** The static resume page: works without JavaScript and without the AI. */
+export const resumeUrl = "/resume";
+
 /** Link to one section of the resume page, where each section's anchor is its knowledge-base ID. */
 export function resumeSectionUrl(sectionId: string): string {
-  return `/resume#${encodeURIComponent(sectionId)}`;
+  return `${resumeUrl}#${encodeURIComponent(sectionId)}`;
 }
 
 /** Builds the browser tab title for a page, e.g. "Resume · AskHabib". */

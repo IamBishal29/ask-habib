@@ -9,7 +9,7 @@ const contact = publicContact(await loadKnowledgeBase());
 export default function Home() {
   return (
     <div className="flex h-dvh flex-col">
-      <SiteHeader contact={contact} />
+      <SiteHeader contact={contact} isHeading />
       <main className="flex min-h-0 flex-1 flex-col">
         <Chat />
       </main>
