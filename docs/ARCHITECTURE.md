@@ -66,6 +66,7 @@ flowchart TB
 | `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
 | `lib/chat` | `/api/chat` handler: request schema, history trimming, stream events; dependencies are passed in | Route tests with a fake LLM |
+| `components/chat` | Chat UI: streamed Markdown, notices, refusal card, composer ([ADR 0005](decisions/0005-chat-ui-libraries.md)) | Component tests; Playwright at 360 px |
 | `app/api/*` | Route handlers: validate body (Zod), orchestrate, stream | Route tests with a fake LLM |
 
 ## Chat request flow

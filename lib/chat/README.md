@@ -1,7 +1,9 @@
 # lib/chat
 
-The `/api/chat` endpoint: request schema and history trimming (`request.ts`), the types shared
-with the UI (`events.ts`) and the handler (`handler.ts`).
+Server: request schema and history trimming (`request.ts`) and the `/api/chat` handler
+(`handler.ts`). Browser: request mapping and error text (`client.ts`), and what to show for an
+answer (`view.ts`). Both use `events.ts` (types) and `limits.ts`. Browser code may import only
+types from the server files, so that Zod and file access stay out of the bundle.
 
 Request: `{ "messages": [{ "role": "user" | "assistant", "content": "..." }] }`, ending with a
 user message.
