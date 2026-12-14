@@ -155,6 +155,8 @@ describe("Chat", () => {
     const user = await ask();
 
     expect((await screen.findByRole("alert")).textContent).toContain("The AI is busy.");
+    const resume = screen.getByRole("link", { name: "Habib's resume" });
+    expect(resume.getAttribute("href")).toBe("/resume");
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(fetchMock.mock.calls[0]?.[1]?.body);

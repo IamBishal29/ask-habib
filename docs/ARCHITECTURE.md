@@ -67,6 +67,7 @@ flowchart TB
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
 | `lib/chat` | `/api/chat` handler: request schema, history trimming, stream events; dependencies are passed in | Route tests with a fake LLM |
 | `components/chat` | Chat UI: streamed Markdown, notices, refusal card, composer ([ADR 0005](decisions/0005-chat-ui-libraries.md)) | Component tests; Playwright at 360 px |
+| `components/resume`, `app/resume` | Static resume page; each section's anchor is its knowledge-base ID | Anchor test on the real knowledge base; Playwright without JavaScript and in print |
 | `app/api/*` | Route handlers: validate body (Zod), orchestrate, stream | Route tests with a fake LLM |
 
 ## Chat request flow

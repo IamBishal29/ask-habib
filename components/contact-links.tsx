@@ -29,6 +29,8 @@ export function ContactLinks({
           >
             {label}
           </a>
+          {/* A printed "LinkedIn" is useless without its address. */}
+          {href.startsWith("http") && <span className="hidden print:inline"> ({href})</span>}
         </li>
       ))}
       <li className="text-muted-foreground">{location}</li>

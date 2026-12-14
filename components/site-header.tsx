@@ -1,22 +1,40 @@
 "use client";
 
 import { Download, Mail } from "lucide-react";
+import Link from "next/link";
 
 import { ContactLinks } from "@/components/contact-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import type { PublicContact } from "@/lib/chat/contact";
-import { cvUrl, siteName } from "@/lib/site";
+import { cvUrl, resumeUrl, siteName } from "@/lib/site";
 
-export function SiteHeader({ contact }: { contact: PublicContact }) {
+interface SiteHeaderProps {
+  contact: PublicContact;
+  /** Makes the site name the page's main heading, for pages without one of their own. */
+  isHeading?: boolean;
+}
+
+export function SiteHeader({ contact, isHeading = false }: SiteHeaderProps) {
+  const Name = isHeading ? "h1" : "p";
   return (
-    <header className="flex items-center gap-1 border-b px-4 py-2">
-      <h1 className="mr-auto text-lg font-semibold tracking-tight">{siteName}</h1>
+    <header className="flex items-center gap-1 border-b px-4 py-2 print:hidden">
+      <Name className="mr-auto text-lg font-semibold tracking-tight">
+        <Link
+          href="/"
+          className="focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-3"
+        >
+          {siteName}
+        </Link>
+      </Name>
+      <Link href={resumeUrl} className={buttonVariants({ variant: "ghost", size: "lg" })}>
+        Resume
+      </Link>
       <Popover>
         <PopoverTrigger render={<Button variant="ghost" size="lg" />}>
           <Mail aria-hidden />
-          Contact
+          <span className="max-sm:sr-only">Contact</span>
         </PopoverTrigger>
         <PopoverContent align="end" className="gap-3 p-4">
           <PopoverTitle>Contact Habib</PopoverTitle>
