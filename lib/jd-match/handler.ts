@@ -1,0 +1,68 @@
+import { z } from "zod";
+
+import { failureResponse, parseBody } from "@/lib/api/http";
+import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
+import { completeObject, createJsonProviders, type LlmLogger, type LlmProvider } from "@/lib/llm";
+import { buildJdMatchPrompt, type SystemPrompt } from "@/lib/prompts";
+
+import { JD_LIMITS } from "./types";
+import { assessmentSchema, verifyAssessment } from "./verify";
+
+export const JD_MAX_OUTPUT_TOKENS = 900; // ADR 0002
+
+const jdMatchRequestSchema = z.strictObject({
+  jobDescription: z.string().trim().min(JD_LIMITS.minChars).max(JD_LIMITS.maxChars),
+});
+
+export interface JdMatchGrounding {
+  kb: KnowledgeBase;
+  prompt: SystemPrompt;
+}
+
+export interface JdMatchDeps {
+  providers: () => LlmProvider[];
+  grounding: () => Promise<JdMatchGrounding>;
+  log?: LlmLogger;
+}
+
+/** POST /api/jd-match: validate, let the model assess, keep only what the evidence supports. */
+export function createJdMatchHandler(deps: JdMatchDeps) {
+  return async function POST(request: Request): Promise<Response> {
+    const body = await parseBody(request, jdMatchRequestSchema);
+    if (!body.ok) return body.response;
+    try {
+      const { kb, prompt } = await deps.grounding();
+      const assessment = await completeObject(
+        deps.providers(),
+        {
+          ...prompt,
+          prompt: body.data.jobDescription,
+          schema: assessmentSchema,
+          maxOutputTokens: JD_MAX_OUTPUT_TOKENS,
+        },
+        { signal: request.signal, log: deps.log },
+      );
+      return Response.json(verifyAssessment(assessment, kb));
+    } catch (error) {
+      return failureResponse(error, request, "jd_match");
+    }
+  };
+}
+
+let cached: Promise<JdMatchGrounding> | undefined;
+
+/** Loads the knowledge base and prompt once per server instance; a failed load is retried. */
+function loadGrounding(): Promise<JdMatchGrounding> {
+  cached ??= loadKnowledgeBase()
+    .then(async (kb) => ({ kb, prompt: await buildJdMatchPrompt(kb) }))
+    .catch((error: unknown) => {
+      cached = undefined;
+      throw error;
+    });
+  return cached;
+}
+
+export const defaultJdMatchDeps: JdMatchDeps = {
+  providers: () => createJsonProviders(),
+  grounding: loadGrounding,
+};

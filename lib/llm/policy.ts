@@ -1,3 +1,5 @@
+import { NoObjectGeneratedError } from "ai";
+
 import { consoleLogger, type AttemptOutcome, type LlmLogger } from "./log";
 import { LLM_POLICY, type LlmProvider, type ProviderName } from "./providers";
 
@@ -35,6 +37,7 @@ export interface PolicyOptions {
 /**
  * Runs `attempt` against each provider in order.
  * - 5xx / network error: retry the same provider (once by default), then fall back
+ * - invalid JSON from a structured call: same as 5xx, because a second try is often fine
  * - 429 (quota): fall back at once; retrying only burns time and quota
  * - timeout or any other error: fall back
  * The timeout covers the attempt promise only. For streams, resolve it at the first token:
@@ -72,7 +75,7 @@ export async function withFallback<T>(
         const { outcome, statusCode } = classify(error, timeout.signal.aborted);
         log(entry(provider, attemptNo, outcome, started, statusCode));
         records.push({ provider: provider.name, outcome, statusCode });
-        if (outcome !== "server_error") break; // fall back to the next provider
+        if (outcome !== "server_error" && outcome !== "invalid_output") break; // fall back to the next provider
       } finally {
         clearTimeout(timer);
       }
@@ -92,12 +95,20 @@ export function classify(
   timedOut = false,
 ): { outcome: AttemptOutcome; statusCode?: number } {
   if (timedOut || error instanceof AttemptTimeoutError) return { outcome: "timeout" };
+  if (NoObjectGeneratedError.isInstance(error)) return { outcome: "invalid_output" };
   const statusCode = readStatusCode(error);
+  if (statusCode === 400 && isRejectedJson(error)) return { outcome: "invalid_output", statusCode };
   if (statusCode === 429) return { outcome: "rate_limited", statusCode };
   if (statusCode === 408) return { outcome: "timeout", statusCode };
   if (statusCode !== undefined && statusCode >= 500) return { outcome: "server_error", statusCode };
   if (statusCode === undefined && isNetworkError(error)) return { outcome: "server_error" };
   return { outcome: "error", statusCode };
+}
+
+/** Groq checks the model's JSON itself and answers 400 when it does not fit the schema. */
+function isRejectedJson(error: unknown): boolean {
+  const body = (error as { responseBody?: unknown }).responseBody;
+  return typeof body === "string" && body.includes('"json_validate_failed"');
 }
 
 function readStatusCode(error: unknown): number | undefined {

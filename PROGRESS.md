@@ -2,9 +2,13 @@
 
 ## Current
 - Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #15 static resume page (PR open, waiting for review)
-- Branch: `feat/15-resume-page`
-- Next step: Syed merges the PR; `/next-task` starts #16 (`/api/jd-match` route)
+- Issue: #16 JD match route (PR open, waiting for review)
+- Branch: `feat/16-jd-match-api`
+- Next step: Syed merges the PR; `/next-task` starts #17 (JD match page), the last issue of M3
+- For #17: types and limits for the browser are in `lib/jd-match/types.ts`. All lists empty =
+  no requirements found. Say that a gap means "not in his profile", not "he lacks it"
+- For #18: Groq allows 100 requests/day per model and 1,000 output tokens/minute, where the
+  request's maximum counts (ADR 0004). That is only 1-2 answers per minute before the fallback
 - For #20: the chat's error box already links to `/resume`; the "AI busy" message is still plain
 - For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
 - For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
@@ -60,6 +64,10 @@
 - #15: static `/resume` from the knowledge base (`components/resume`), anchors = section IDs
   (tested against the real knowledge base), metadata + JSON-LD without email/phone, print
   styles, Resume link in the header
+- #16: `POST /api/jd-match` (`lib/jd-match`): the model must quote the knowledge base and the
+  server checks every quote; exact skill names are matched in code. Groq `openai/gpt-oss-20b`
+  for JSON only (ADR 0006, Syed's decision). `pnpm evals:jd`: Groq 3/3; Gemini 1/1, 2 not
+  scored (outages). Shared `lib/api/http.ts`; bad JSON is retried once
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -84,7 +92,7 @@
 - Optional: look for a Gemini model with a higher daily limit, to strengthen the fallback and
   make the 40 cases of #22 fit in a day (now 20 requests/day). On Groq they would use about
   two thirds of a day's tokens
-- Rerun `pnpm evals` on Gemini once the daily quota resets
+- Rerun `pnpm evals` and `pnpm evals:jd` on Gemini (`--provider gemini`) once the quota resets
 - Update the commented `GROQ_MODEL` line in `.env.example` to `qwen/qwen3.8-27b` if not done
 - Create free accounts/keys: Gemini (AI Studio), Groq, Upstash, Vercel (sign in with GitHub)
 - Add `GEMINI_API_KEY` and `GROQ_API_KEY` as GitHub Actions secrets before M5 evals
@@ -105,3 +113,4 @@
 - 2026-12-14: #12 merged; #13 welcome screen PR opened
 - 2026-12-14: #13 merged; #14 citation chips PR opened
 - 2026-12-14: #14 merged; #15 resume page PR opened
+- 2026-12-14: #15 merged; #16 JD match route PR opened

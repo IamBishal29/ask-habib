@@ -15,5 +15,9 @@ chat prompt: 6 known answers and 10 traps. Issue #22 grows it to about 40.
   plan on one Gemini run a day. The live site shares that quota if it uses the same project.
   The runner stops when the quota is gone.
 
+`pnpm evals:jd` (`jd-match.ts`) checks the job description match: 3 fictional job descriptions, a
+good fit, a poor fit and one with a prompt injection. It uses a different Groq model with its own
+limits (ADR 0006).
+
 Runs manually or through the `Evals` GitHub Action (`workflow_dispatch`), never on every PR.
 Reports go to `evals/reports/` (git-ignored).

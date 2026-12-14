@@ -74,6 +74,27 @@ export function renderKnowledgeContext(kb: KnowledgeBase): string {
   return `${blocks.join("\n\n")}\n`;
 }
 
+/**
+ * Each section's text by ID, cut from the same text the prompt embeds, so that a quote can be
+ * checked against exactly what the model read. The ID itself is left out: it is not evidence.
+ */
+export function renderSections(kb: KnowledgeBase): Map<string, string> {
+  const sections = new Map<string, string>();
+  let current = "";
+  for (const block of renderKnowledgeContext(kb).split(/\n+(?=#{2,3} )/)) {
+    const heading = /^#{2,3} \[([a-z0-9-]+)\] /.exec(block);
+    const id = heading?.[1];
+    if (heading && id && kb.sections.has(id)) {
+      current = id;
+      sections.set(id, block.slice(heading[0].length));
+    } else if (current.startsWith("note-")) {
+      // A heading inside a note. Any other heading without an ID only groups sections.
+      sections.set(current, `${sections.get(current)}\n${block}`);
+    }
+  }
+  return sections;
+}
+
 function group<T>(blocks: string[], title: string, items: T[], render: (item: T) => string) {
   if (items.length > 0) blocks.push(`## ${title}`, ...items.map(render));
 }
