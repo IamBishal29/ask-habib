@@ -2,11 +2,13 @@
 
 ## Current
 - Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #13 welcome screen (PR open, waiting for review)
-- Branch: `feat/13-welcome-screen`
-- Next step: Syed merges the PR; `/next-task` starts #14 (citation chips)
-- For #14: `stripCitations` in `lib/chat/view.ts` hides the `[section-id]` markers; replace it
-  with chips. The IDs and titles are in `result.citations`
+- Issue: #14 citation chips (PR open, waiting for review)
+- Branch: `feat/14-citation-chips`
+- Next step: Syed merges the PR; `/next-task` starts #15 (`/resume` page)
+- For #15: chips link to `/resume#<section-id>` (`resumeSectionUrl` in `lib/site.ts`) and lead
+  to a 404 until the page exists. Test that every ID in `kb.sections` has an anchor
+- For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
+  AI/LLM tools". Consider a prompt rule against such hedging, with an eval run
 - Do not deploy publicly before #18: `/api/chat` has no rate limit yet
 
 ## Done
@@ -53,6 +55,8 @@
 - #13: welcome screen with 4 suggested questions (`lib/chat/suggestions.ts`, each must be a known
   eval case), header with Contact popover and CV, `publicContact()` allow-list; contact details
   are read at build time
+- #14: source chips under each answer (`components/chat/sources.tsx`), built only from the
+  final event's checked citations; they open in a new tab to keep the conversation
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -96,3 +100,4 @@
 - 2026-12-14: #10 merged; #11 honest refusal PR opened
 - 2026-12-14: #11 merged (M2 done); #12 chat interface PR opened
 - 2026-12-14: #12 merged; #13 welcome screen PR opened
+- 2026-12-14: #13 merged; #14 citation chips PR opened

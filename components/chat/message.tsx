@@ -5,6 +5,7 @@ import { describeAnswer, messageText } from "@/lib/chat/view";
 
 import { Markdown } from "./markdown";
 import { RefusalCard } from "./refusal-card";
+import { Sources } from "./sources";
 
 export function UserMessage({ message }: { message: ChatUIMessage }) {
   // Plain text, not Markdown: visitors should see exactly what they typed.
@@ -28,6 +29,7 @@ export function AnswerMessage({ message, live }: { message: ChatUIMessage; live:
       <span className="sr-only">AskHabib answered: </span>
       {text && <Markdown text={text} />}
       {live && !text && <Thinking label={revised ? "Correcting a figure" : "Thinking"} />}
+      {result && <Sources citations={result.citations} />}
       {notice && (
         <p className="text-muted-foreground flex gap-2 text-sm">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />

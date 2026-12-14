@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -95,6 +95,42 @@ describe("Chat", () => {
     const phone = screen.getByRole("link", { name: contact.phone });
     expect(phone.getAttribute("href")).toBe("tel:+8801700000000");
     expect(screen.getByRole("link", { name: /Download CV/ }).getAttribute("href")).toBe("/cv.pdf");
+  });
+
+  it("shows the checked sources as links once the answer is complete", async () => {
+    const api = fakeApi();
+    await ask();
+    api.send({ type: "start" });
+    api.answer("He built ShopAssist [proj-shop]. Email him [contact].");
+    await screen.findByText("He built ShopAssist. Email him.");
+    expect(screen.queryByRole("region", { name: "Sources" })).toBeNull();
+
+    api.finish({
+      citations: [
+        { id: "proj-shop", kind: "project", title: "ShopAssist" },
+        { id: "contact", kind: "contact", title: "Contact" },
+      ],
+    });
+    const sources = within(await screen.findByRole("region", { name: "Sources" }));
+    const links = sources.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/resume#proj-shop",
+      "/resume#contact",
+    ]);
+    const [project, contact] = links;
+    expect(project?.textContent).toBe("Project: ShopAssist (opens the resume in a new tab)");
+    expect(contact?.textContent).toBe("Contact (opens the resume in a new tab)");
+    expect(project?.getAttribute("target")).toBe("_blank"); // keeps the conversation open
+  });
+
+  it("shows no sources when the answer cites nothing", async () => {
+    const api = fakeApi();
+    await ask();
+    api.send({ type: "start" });
+    api.answer("Hello!");
+    api.finish();
+    await screen.findByText("Answer ready");
+    expect(screen.queryByRole("region", { name: "Sources" })).toBeNull();
   });
 
   it("sends a suggested question on click and keeps focus on the page", async () => {
