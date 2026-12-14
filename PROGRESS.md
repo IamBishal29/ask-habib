@@ -46,7 +46,8 @@
   attached to the wrong fact
 - #11: refusal sentences defined once in `lib/guardrails/refusal.ts` (`unknown`,
   `out_of_scope`), prompt `chat-system` v2, `refusal` with contact and CV link in the final
-  event, 16 eval cases, `pnpm evals --only <ids>`. Known limit: refusals are in English
+  event, 16 eval cases, `pnpm evals --only <ids>`. Known limit: refusals are in English.
+  Final v2 text scored on Groq 2026-12-14: known 6/6, traps 10/10
 - #12: chat UI in `components/chat` with `useChat`, `react-markdown` (no HTML, no images) and
   `next-themes` (ADR 0005); browser logic in `lib/chat/client.ts` and `view.ts`; component
   tests with Testing Library + jsdom. Fixed: the Geist font was never applied
