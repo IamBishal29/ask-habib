@@ -1,15 +1,15 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { ServiceError } from "@/components/service-error";
 import { Button } from "@/components/ui/button";
+import { canRetry, type ClientError } from "@/lib/api/error-message";
 import type { PublicContact } from "@/lib/chat/contact";
 import { formatCount, jdLength, lengthProblem, requestJdMatch } from "@/lib/jd-match/client";
 import { JD_LIMITS, type JdMatchResult } from "@/lib/jd-match/types";
-import { resumeUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { Results } from "./results";
@@ -17,7 +17,7 @@ import { Results } from "./results";
 type State =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "error"; error: ClientError }
   | { status: "done"; result: JdMatchResult };
 
 export function JdMatch({ contact }: { contact: PublicContact }) {
@@ -45,7 +45,7 @@ export function JdMatch({ contact }: { contact: PublicContact }) {
     const response = await requestJdMatch(text.trim(), controller.signal);
     if (!response) return; // cancelled
     if (!response.ok) {
-      setState({ status: "error", message: response.message });
+      setState({ status: "error", error: response.error });
       return;
     }
     // Render first, because the heading must exist before it can take focus.
@@ -121,18 +121,12 @@ export function JdMatch({ contact }: { contact: PublicContact }) {
       </p>
 
       {state.status === "error" && (
-        <div role="alert" className="border-destructive/40 rounded-xl border p-4 text-sm">
+        <ServiceError error={state.error} contact={contact}>
           <p>
-            {state.message} Your text is still here. You can also read{" "}
-            <Link
-              href={resumeUrl}
-              className="focus-visible:ring-ring rounded-sm underline underline-offset-4 outline-none focus-visible:ring-3"
-            >
-              Habib&apos;s resume
-            </Link>
-            .
+            Your text is still in the form
+            {canRetry(state.error) && ", so you can compare again"}.
           </p>
-        </div>
+        </ServiceError>
       )}
 
       {state.status === "done" && (

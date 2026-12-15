@@ -13,6 +13,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const contact = { email: "habib@example.com", phone: "+880 1700-000000", location: "Dhaka" };
+
 /** A fake `/api/chat` whose events the test sends one at a time. */
 function fakeApi() {
   let controller!: ReadableStreamDefaultController<Uint8Array>;
@@ -37,7 +39,7 @@ function fakeApi() {
 
 async function ask(question = "What does he do?") {
   const user = userEvent.setup();
-  render(<Chat />);
+  render(<Chat contact={contact} />);
   await user.type(screen.getByLabelText("Your question about Habib"), `${question}{Enter}`);
   return user;
 }
@@ -87,7 +89,6 @@ describe("Chat", () => {
     await ask();
     api.send({ type: "start" });
     api.answer("I don't have that information.");
-    const contact = { email: "habib@example.com", phone: "+880 1700-000000", location: "Dhaka" };
     api.finish({ refusal: { reason: "unknown", contact, cvUrl: "/cv.pdf" } });
 
     const email = await screen.findByRole("link", { name: "habib@example.com" });
@@ -136,7 +137,7 @@ describe("Chat", () => {
   it("sends a suggested question on click and keeps focus on the page", async () => {
     const api = fakeApi();
     const user = userEvent.setup();
-    render(<Chat />);
+    render(<Chat contact={contact} />);
     const question = SUGGESTED_QUESTIONS[0];
     await user.click(screen.getByRole("button", { name: question }));
 
@@ -157,9 +158,20 @@ describe("Chat", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("The AI is busy.");
     const resume = screen.getByRole("link", { name: "Habib's resume" });
     expect(resume.getAttribute("href")).toBe("/resume");
+    expect(screen.getByRole("link", { name: contact.email })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Download CV/ })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(fetchMock.mock.calls[0]?.[1]?.body);
+  });
+
+  it("offers no retry when the daily limit is reached, because it cannot help", async () => {
+    const error = { code: "rate_limited", message: "You have reached the daily limit." };
+    vi.stubGlobal("fetch", async () => Response.json({ error }, { status: 429 }));
+    await ask();
+    expect((await screen.findByRole("alert")).textContent).toContain("Daily limit reached");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Habib's resume" })).toBeTruthy();
   });
 
   it("marks a stopped answer as unchecked", async () => {

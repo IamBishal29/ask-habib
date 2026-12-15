@@ -96,7 +96,10 @@ describe("POST /api/chat", () => {
   });
 
   it("returns 503 when every provider fails", async () => {
-    const response = await post(question, [fakeProvider("gemini", "throw429")]);
+    const response = await post(question, [
+      fakeProvider("groq", "throw429"),
+      fakeProvider("gemini", "throw429"),
+    ]);
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: { code: "ai_busy" } });
   });

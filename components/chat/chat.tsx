@@ -1,13 +1,14 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { ServiceError } from "@/components/service-error";
 import { Button } from "@/components/ui/button";
+import { canRetry } from "@/lib/api/error-message";
 import { createChatTransport, describeError } from "@/lib/chat/client";
+import type { PublicContact } from "@/lib/chat/contact";
 import type { ChatUIMessage } from "@/lib/chat/events";
-import { resumeUrl } from "@/lib/site";
 
 import { Composer } from "./composer";
 import { AnswerMessage, Thinking, UserMessage } from "./message";
@@ -18,7 +19,7 @@ const THROTTLE_MS = 50;
 /** Closer to the end than this counts as "reading along", so the view keeps following. */
 const FOLLOW_PX = 80;
 
-export function Chat() {
+export function Chat({ contact }: { contact: PublicContact }) {
   const [transport] = useState(createChatTransport);
   const { messages, sendMessage, regenerate, stop, status, error } = useChat<ChatUIMessage>({
     transport,
@@ -26,6 +27,7 @@ export function Chat() {
   });
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
+  const failure = error && describeError(error);
 
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -74,24 +76,15 @@ export function Chat() {
               </li>
             )}
           </ol>
-          {error && (
-            <div
-              role="alert"
-              className="border-destructive/40 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm"
-            >
-              <p>
-                {describeError(error)} You can also read{" "}
-                <Link
-                  href={resumeUrl}
-                  className="focus-visible:ring-ring rounded-sm underline underline-offset-4 outline-none focus-visible:ring-3"
-                >
-                  Habib&apos;s resume
-                </Link>
-                .
-              </p>
-              <Button variant="outline" size="lg" onClick={() => void regenerate()}>
-                Try again
-              </Button>
+          {failure && (
+            <div className="mt-6">
+              <ServiceError error={failure} contact={contact}>
+                {canRetry(failure) && (
+                  <Button size="lg" onClick={() => void regenerate()}>
+                    Try again
+                  </Button>
+                )}
+              </ServiceError>
             </div>
           )}
         </div>

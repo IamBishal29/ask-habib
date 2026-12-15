@@ -9,7 +9,7 @@ export interface AttemptRecord {
   statusCode?: number;
 }
 
-/** Every provider failed. The route turns this into the "AI is busy" message (#20). */
+/** Every provider failed. The route turns this into a 503 `ai_busy`. */
 export class AllProvidersFailedError extends Error {
   constructor(readonly attempts: AttemptRecord[]) {
     super(

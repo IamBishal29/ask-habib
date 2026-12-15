@@ -36,17 +36,17 @@ describe("requestJdMatch", () => {
   it("shows our own error messages, but never a foreign error page", async () => {
     const error = { code: "ai_busy", message: "The AI is busy." };
     stubFetch(async () => Response.json({ error }, { status: 503 }));
-    expect(await requestJdMatch("jd", signal)).toEqual({ ok: false, message: error.message });
+    expect(await requestJdMatch("jd", signal)).toEqual({ ok: false, error });
 
     stubFetch(async () => new Response("<h1>Gateway stack trace</h1>", { status: 504 }));
     const foreign = await requestJdMatch("jd", signal);
-    expect(foreign).toEqual({ ok: false, message: expect.stringMatching(/comparison failed/) });
+    expect(foreign).toMatchObject({ ok: false, error: { code: "unknown" } });
   });
 
   it("explains a lost connection and stays silent after a cancel", async () => {
     stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
     const lost = await requestJdMatch("jd", signal);
-    expect(lost).toEqual({ ok: false, message: expect.stringMatching(/connection/) });
+    expect(lost).toMatchObject({ ok: false, error: { code: "network" } });
 
     stubFetch(() => Promise.reject(new DOMException("Aborted", "AbortError")));
     expect(await requestJdMatch("jd", AbortSignal.abort())).toBeUndefined();
