@@ -1,22 +1,22 @@
 # Progress
 
 ## Current
-- Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #17 JD match page, PR open, waiting for review (last issue of M3)
-- Branch: `feat/17-jd-match-page`
-- Next step: Syed merges the PR; `/next-task` starts #18 (rate limiting, M4). It needs a free
-  Upstash account and its keys
-- For #18 or #22: in a real run the JD match used 846 of its 900 output tokens for 11
+- Milestone: M4 Protection (M1, M2, M3 done)
+- Issue: #18 rate limiting, PR open, waiting for review
+- Branch: `feat/18-rate-limiting`
+- Next step: Syed merges the PR; `/next-task` starts #19 (scope guard and prompt injection)
+- #18 is tested with fakes only. Once Upstash keys exist: check that a 16th question gets a 429
+- For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
+  site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
+- For #22: in a real run the JD match used 846 of its 900 output tokens for 11
   requirements (the limit is 15). A longer job description may be cut off, which means broken
   JSON, a retry and the fallback. Test a long one; raising the limit touches ADR 0002 and 0004
-- For #18: Groq allows 100 requests/day per model and 1,000 output tokens/minute, where the
-  request's maximum counts (ADR 0004). That is only 1-2 answers per minute before the fallback
 - For #22: repeat each case; a single run hid an unstable one (`--repeat` in `evals/jd-match.ts`)
 - For #20: the chat's error box already links to `/resume`; the "AI busy" message is still plain
 - For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
 - For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
   AI/LLM tools". Consider a prompt rule against such hedging, with an eval run
-- Do not deploy publicly before #18: `/api/chat` has no rate limit yet
+- Do not deploy publicly without the Upstash keys: the limits are off without them
 
 ## Done
 - Plan agreed (docs/PRD.md): Next.js on Vercel Hobby, Gemini Flash + Groq fallback,
@@ -75,6 +75,8 @@
 - #17: `/jd-match` page (`components/jd-match`, `lib/jd-match/client.ts`): matches with quotes and
   source chips, "not evidenced" and gaps as separate lists, no score. Linked from the header and
   the welcome screen. Shared `components/section-chip.tsx` and `lib/api/error-message.ts`
+- #18: `lib/ratelimit` (ADR 0007, Syed's decisions): sliding 24 hours, chat 15 per visitor / 60 in
+  total, JD match 5 / 30, requests allowed if Upstash fails; keyed IP hash; 429 `rate_limited`
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -123,3 +125,4 @@
 - 2026-12-14: #15 merged; #16 JD match route PR opened
 - 2026-12-14: #16 merged (PR #40); follow-up fix for skipped requirements opened
 - 2026-12-15: #16 follow-up merged (PR #41); #17 JD match page PR opened
+- 2026-12-15: #17 merged (PR #42, M3 done); #18 rate limiting PR opened
