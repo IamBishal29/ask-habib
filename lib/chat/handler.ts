@@ -6,8 +6,10 @@ import {
 
 import { failureResponse, parseBody, rateLimitedResponse } from "@/lib/api/http";
 import { createCitationFilter } from "@/lib/guardrails/citations";
+import { consoleGuardLogger, flagInjection, type GuardLogger } from "@/lib/guardrails/log";
 import { createNumberCheck, type NumberCheck } from "@/lib/guardrails/numbers";
 import { detectRefusal } from "@/lib/guardrails/refusal";
+import { findOutOfScopeTopic, outOfScopeAnswer } from "@/lib/guardrails/scope";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   createProviders,
@@ -28,7 +30,7 @@ import { cvUrl } from "@/lib/site";
 
 import { publicContact } from "./contact";
 import type { ChatUIMessage, Citation, Refusal } from "./events";
-import { chatRequestSchema, trimHistory } from "./request";
+import { chatRequestSchema, toModelMessages, trimHistory } from "./request";
 
 const MAX_OUTPUT_TOKENS = 600; // ADR 0002
 /** Short, because the visitor is already reading the first answer. */
@@ -49,10 +51,12 @@ export interface ChatDeps {
   grounding: () => Promise<ChatGrounding>;
   limiter: RateLimiter;
   log?: LlmLogger;
+  guardLog?: GuardLogger;
 }
 
 /** POST /api/chat: validate, call the model, stream the checked answer. */
 export function createChatHandler(deps: ChatDeps) {
+  const guardLog = deps.guardLog ?? consoleGuardLogger;
   return async function POST(request: Request): Promise<Response> {
     const body = await parseBody(request, chatRequestSchema);
     if (!body.ok) return body.response;
@@ -63,8 +67,17 @@ export function createChatHandler(deps: ChatDeps) {
     try {
       const grounding = await deps.grounding();
       const { prompt, retryPrompt } = grounding;
+
+      const question = body.data.messages.at(-1)?.content ?? "";
+      flagInjection("chat", question, guardLog);
+      const topic = findOutOfScopeTopic(question);
+      if (topic) {
+        guardLog({ event: "scope_declined", topic });
+        return declineWithoutModel(outOfScopeAnswer(topic), grounding.kb);
+      }
+
       const providers = deps.providers();
-      const messages = trimHistory(body.data.messages);
+      const messages = toModelMessages(trimHistory(body.data.messages));
       const options = { signal: request.signal, log: deps.log };
 
       const first = await streamCompletion(
@@ -130,6 +143,27 @@ function streamAnswer(
           ...(unverified.length > 0 && { caveat: CAVEAT }),
           ...(refusal && { refusal }),
         },
+      });
+      writer.write({ type: "finish" });
+    },
+  });
+  return createUIMessageStreamResponse({ stream });
+}
+
+/** Sends a fixed answer in the same format as a streamed one, so the UI needs no special case. */
+function declineWithoutModel(text: string, kb: KnowledgeBase): Response {
+  const stream = createUIMessageStream<ChatUIMessage>({
+    execute: ({ writer }) => {
+      const id = "answer-1";
+      writer.write({ type: "start" });
+      writer.write({ type: "text-start", id });
+      writer.write({ type: "text-delta", id, delta: text });
+      writer.write({ type: "text-end", id });
+      const refusal = describeRefusal(text, kb);
+      const checks = { invalidCitations: 0, unverifiedNumbers: [] };
+      writer.write({
+        type: "data-result",
+        data: { citations: [], checks, ...(refusal && { refusal }) },
       });
       writer.write({ type: "finish" });
     },

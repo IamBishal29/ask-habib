@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { asData } from "@/lib/guardrails/injection";
 import { estimateTokens } from "@/lib/knowledge";
 
 import { CHAT_LIMITS } from "./limits";
@@ -28,6 +29,15 @@ export const chatRequestSchema = z.strictObject({
 });
 
 export type ChatMessage = z.infer<typeof messageSchema>;
+
+/** What the model receives: visitor text marked as data, so the server's own messages stand out. */
+export function toModelMessages(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((message) =>
+    message.role === "user"
+      ? { ...message, content: asData("user_message", message.content) }
+      : message,
+  );
+}
 
 /**
  * Keeps the newest messages that fit the history budget. The question itself always stays,

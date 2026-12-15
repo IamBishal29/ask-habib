@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { failureResponse, parseBody, rateLimitedResponse } from "@/lib/api/http";
+import { asData } from "@/lib/guardrails/injection";
+import { consoleGuardLogger, flagInjection, type GuardLogger } from "@/lib/guardrails/log";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import { completeObject, createJsonProviders, type LlmLogger, type LlmProvider } from "@/lib/llm";
 import { buildJdMatchPrompt, type SystemPrompt } from "@/lib/prompts";
@@ -25,6 +27,7 @@ export interface JdMatchDeps {
   grounding: () => Promise<JdMatchGrounding>;
   limiter: RateLimiter;
   log?: LlmLogger;
+  guardLog?: GuardLogger;
 }
 
 /** POST /api/jd-match: validate, let the model assess, keep only what the evidence supports. */
@@ -36,18 +39,20 @@ export function createJdMatchHandler(deps: JdMatchDeps) {
     const limit = await deps.limiter(request);
     if (!limit.allowed) return rateLimitedResponse(limit);
     try {
+      const { jobDescription } = body.data;
+      flagInjection("jd-match", jobDescription, deps.guardLog ?? consoleGuardLogger);
       const { kb, prompt } = await deps.grounding();
       const assessment = await completeObject(
         deps.providers(),
         {
           ...prompt,
-          prompt: body.data.jobDescription,
+          prompt: asData("job_description", jobDescription),
           schema: assessmentSchema,
           maxOutputTokens: JD_MAX_OUTPUT_TOKENS,
         },
         { signal: request.signal, log: deps.log },
       );
-      return Response.json(verifyAssessment(assessment, body.data.jobDescription, kb));
+      return Response.json(verifyAssessment(assessment, jobDescription, kb));
     } catch (error) {
       return failureResponse(error, request, "jd_match");
     }
