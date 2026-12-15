@@ -11,8 +11,8 @@ Response: `JdMatchResult` (`types.ts`, safe to import in the browser):
 - `gaps`: not in the knowledge base
 - `citations`: the sections used, with titles
 
-Errors are the same JSON as `/api/chat`: 400 `invalid_request`, 503 `ai_busy`, 500
-`internal_error`. The job description is never logged.
+Errors are the same JSON as `/api/chat`: 400 `invalid_request`, 429
+`rate_limited`, 503 `ai_busy`, 500 `internal_error`. The job description is never logged.
 
 `client.ts` is the browser side: length check, request and safe error texts.
 

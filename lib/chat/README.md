@@ -18,4 +18,4 @@ check results and an optional `caveat` to show next to the answer. If the answer
 If the number check fails, a `data-revision` event withdraws the text so far and a second text
 part follows. Clients must show only the text after the last `data-revision`.
  A failure after the first token arrives as an `error` event. Failures before
-it are JSON: 400 `invalid_request`, 503 `ai_busy`, 500 `internal_error`.
+it are JSON: 400 `invalid_request`, 429 `rate_limited` (with `Retry-After`), 503 `ai_busy`, 500 `internal_error`.
