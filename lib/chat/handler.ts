@@ -25,6 +25,7 @@ import {
   type Prompt,
   type SystemPrompt,
 } from "@/lib/prompts";
+import { recordQuestion, type AskedQuestion, type QuestionRecorder } from "@/lib/questions";
 import { lazyUpstashLimiter, type RateLimiter } from "@/lib/ratelimit";
 import { cvUrl } from "@/lib/site";
 
@@ -50,6 +51,7 @@ export interface ChatDeps {
   providers: () => LlmProvider[];
   grounding: () => Promise<ChatGrounding>;
   limiter: RateLimiter;
+  record: QuestionRecorder;
   log?: LlmLogger;
   guardLog?: GuardLogger;
 }
@@ -64,15 +66,16 @@ export function createChatHandler(deps: ChatDeps) {
     const limit = await deps.limiter(request);
     if (!limit.allowed) return rateLimitedResponse(limit);
 
+    const question = body.data.messages.at(-1)?.content ?? "";
     try {
       const grounding = await deps.grounding();
       const { prompt, retryPrompt } = grounding;
 
-      const question = body.data.messages.at(-1)?.content ?? "";
       flagInjection("chat", question, guardLog);
       const topic = findOutOfScopeTopic(question);
       if (topic) {
         guardLog({ event: "scope_declined", topic });
+        deps.record({ question, outcome: "out_of_scope", topic });
         return declineWithoutModel(outOfScopeAnswer(topic), grounding.kb);
       }
 
@@ -85,7 +88,7 @@ export function createChatHandler(deps: ChatDeps) {
         { ...prompt, messages, maxOutputTokens: MAX_OUTPUT_TOKENS },
         options,
       );
-      return streamAnswer(first, grounding, (answer, unverified) =>
+      const regenerate = (answer: string, unverified: string[]) =>
         streamCompletion(
           providers,
           {
@@ -99,9 +102,12 @@ export function createChatHandler(deps: ChatDeps) {
             maxOutputTokens: MAX_OUTPUT_TOKENS,
           },
           { ...options, ...RETRY_POLICY },
-        ),
-      );
+        );
+      return streamAnswer(first, grounding, regenerate, (outcome, provider) => {
+        if (!request.signal.aborted) deps.record({ question, outcome, provider });
+      });
     } catch (error) {
+      if (!request.signal.aborted) deps.record({ question, outcome: "failed" });
       return failureResponse(error, request, "chat");
     }
   };
@@ -115,12 +121,17 @@ function streamAnswer(
   first: CompletionStream,
   { kb, checkNumbers }: ChatGrounding,
   regenerate: (answer: string, unverified: string[]) => Promise<CompletionStream>,
+  onOutcome: (outcome: AskedQuestion["outcome"], provider: CompletionStream["provider"]) => void,
 ): Response {
   const stream = createUIMessageStream<ChatUIMessage>({
     // Runs for failures after the first token; the status is already 200 by then.
-    onError: () => INTERRUPTED,
+    onError: () => {
+      onOutcome("failed", first.provider);
+      return INTERRUPTED;
+    },
     execute: async ({ writer }) => {
       writer.write({ type: "start" });
+      let provider = first.provider;
       let answer = await writeAnswer(writer, "answer-1", first, kb);
       let unverified = checkNumbers(answer.text);
 
@@ -129,6 +140,7 @@ function streamAnswer(
         const retry = await regenerate(answer.text, unverified).catch(() => undefined);
         if (retry) {
           writer.write({ type: "data-revision", data: { reason: "unverified_numbers" } });
+          provider = retry.provider;
           answer = await writeAnswer(writer, "answer-2", retry, kb);
           unverified = checkNumbers(answer.text);
         }
@@ -145,6 +157,7 @@ function streamAnswer(
         },
       });
       writer.write({ type: "finish" });
+      onOutcome(refusal?.reason ?? (unverified.length > 0 ? "unverified" : "answered"), provider);
     },
   });
   return createUIMessageStreamResponse({ stream });
@@ -232,4 +245,5 @@ export const defaultChatDeps: ChatDeps = {
   providers: () => createProviders(),
   grounding: loadGrounding,
   limiter: lazyUpstashLimiter("chat"),
+  record: recordQuestion,
 };

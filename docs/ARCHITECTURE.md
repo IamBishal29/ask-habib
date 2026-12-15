@@ -64,6 +64,7 @@ flowchart TB
 | `lib/llm` | One `LlmProvider` interface over the Vercel AI SDK; Groq primary, Gemini fallback; timeout, one retry on 5xx, usage logging | Vitest with a fake provider |
 | `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
 | `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis; allows requests if Redis fails ([ADR 0007](decisions/0007-rate-limits.md)) | Vitest with a fake store |
+| `lib/questions` | Anonymous question log in Upstash Redis; read with `pnpm questions` | Vitest with a fake store |
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
 | `lib/jd-match` | `/api/jd-match` handler; checks the model's quotes against the knowledge base | Route tests with a fake LLM; `pnpm evals:jd` |
 | `lib/api` | Shared by the routes: body validation and error responses | Route tests |
@@ -115,6 +116,7 @@ sequenceDiagram
     end
     R-->>B: final event {citations, checks}
     R->>R: log provider, tokens, latency (no personal data)
+    R->>R: after the response: store the masked question and its outcome
 ```
 
 Why the number check runs after streaming: the user sees text immediately. If a figure is not
@@ -165,7 +167,8 @@ flowchart LR
 - **Privacy**: no national ID or salary data anywhere. Contact details shown on the site:
   email, LinkedIn, GitHub, city/country and phone (Syed's decision, 2026-12-12).
 - **Logs**: provider, model, token usage, latency and outcome only. The question log
-  stores question text without IP or identifiers.
+  stores masked questions for up to 30 days, without IP or identifiers
+  ([ADR 0008](decisions/0008-question-log.md)).
 - **Cost**: free tiers only; no billing accounts on Gemini or Groq.
 
 ## Testing strategy

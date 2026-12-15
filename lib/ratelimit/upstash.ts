@@ -1,5 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+
+import { createRedis, type Env } from "@/lib/redis";
 
 import { createRateLimiter, type RateLimiter } from "./limiter";
 import { RATE_LIMITS, type LimitedRoute } from "./limits";
@@ -7,12 +8,10 @@ import { RATE_LIMITS, type LimitedRoute } from "./limits";
 /** A visitor waits for this check before the answer starts. */
 const TIMEOUT_MS = 1_500;
 
-type Env = Record<string, string | undefined>;
-
 /** The limiter for one route, or one that allows everything if Upstash is not configured. */
 export function createUpstashLimiter(route: LimitedRoute, env: Env = process.env): RateLimiter {
-  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = env;
-  if (!url || !token) {
+  const client = createRedis(env);
+  if (!client) {
     if (env.NODE_ENV === "production") {
       console.error(
         JSON.stringify({ event: "rate_limit_unavailable", route, reason: "not_configured" }),
@@ -21,7 +20,7 @@ export function createUpstashLimiter(route: LimitedRoute, env: Env = process.env
     return async () => ({ allowed: true });
   }
 
-  const redis = new Redis({ url, token, enableTelemetry: false, retry: { retries: 1 } });
+  const { redis, token } = client;
   const counter = (scope: "visitor" | "site") =>
     new Ratelimit({
       redis,
