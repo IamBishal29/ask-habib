@@ -97,6 +97,8 @@ describe("JdMatch", () => {
     const fetchMock = stubFetch(async () => Response.json({ error }, { status: 503 }));
     const user = await compare();
     expect((await screen.findByRole("alert")).textContent).toContain("The AI is busy.");
+    expect(screen.getByRole("link", { name: "Habib's resume" })).toBeTruthy();
+    expect(screen.getByText(/compare again/)).toBeTruthy();
     expect(screen.getByLabelText<HTMLTextAreaElement>("Job description").value).toBe(
       jobDescription,
     );

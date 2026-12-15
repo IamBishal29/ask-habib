@@ -11,7 +11,7 @@ export default function Home() {
     <div className="flex h-dvh flex-col">
       <SiteHeader contact={contact} isHeading />
       <main className="flex min-h-0 flex-1 flex-col">
-        <Chat />
+        <Chat contact={contact} />
       </main>
     </div>
   );

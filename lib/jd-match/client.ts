@@ -1,4 +1,4 @@
-import { apiErrorMessage, NETWORK_ERROR } from "@/lib/api/error-message";
+import { NETWORK_ERROR, readApiError, type ClientError } from "@/lib/api/error-message";
 
 import { JD_LIMITS, type JdMatchResult } from "./types";
 
@@ -32,7 +32,13 @@ export function shortenQuote(quote: string): string {
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
-export type JdMatchResponse = { ok: true; result: JdMatchResult } | { ok: false; message: string };
+export type JdMatchResponse =
+  { ok: true; result: JdMatchResult } | { ok: false; error: ClientError };
+
+const FAILED: ClientError = {
+  code: "unknown",
+  message: "The comparison failed. Please try again.",
+};
 
 /** Never throws. Returns undefined if the visitor cancelled. */
 export async function requestJdMatch(
@@ -47,12 +53,9 @@ export async function requestJdMatch(
       signal,
     });
     if (response.ok) return { ok: true, result: (await response.json()) as JdMatchResult };
-    const message = apiErrorMessage(await response.text());
-    return { ok: false, message: message ?? "The comparison failed. Please try again." };
+    return { ok: false, error: readApiError(await response.text()) ?? FAILED };
   } catch (error) {
     if (signal.aborted) return undefined;
-    const message =
-      error instanceof TypeError ? NETWORK_ERROR : "The comparison failed. Please try again.";
-    return { ok: false, message };
+    return { ok: false, error: error instanceof TypeError ? NETWORK_ERROR : FAILED };
   }
 }

@@ -103,7 +103,7 @@ sequenceDiagram
         L->>GM: same request (fallback)
         alt Gemini also fails
             L-->>R: both down
-            R-->>B: "AI is busy" + /resume link
+            R-->>B: 503 ai_busy: message + resume, CV and contact
         end
     end
     L-->>R: text stream + section IDs

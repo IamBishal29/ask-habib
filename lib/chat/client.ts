@@ -1,6 +1,6 @@
 import { DefaultChatTransport } from "ai";
 
-import { apiErrorMessage, NETWORK_ERROR } from "@/lib/api/error-message";
+import { NETWORK_ERROR, readApiError, type ClientError } from "@/lib/api/error-message";
 
 import type { ChatUIMessage } from "./events";
 import { CHAT_LIMITS } from "./limits";
@@ -33,12 +33,17 @@ export function createChatTransport() {
   });
 }
 
+const INTERRUPTED: ClientError = {
+  code: "unknown",
+  message: "The answer was interrupted. Please try again.",
+};
+
 /**
- * Text that is safe to show for a failed request. Only our own JSON errors are shown as
+ * An error that is safe to show for a failed request. Only our own JSON errors are shown as
  * written; anything else (an HTML error page, SDK internals) gets a generic message.
  */
-export function describeError(error: Error): string {
+export function describeError(error: Error): ClientError {
   if (error instanceof TypeError) return NETWORK_ERROR;
   // The SDK puts the response body of a non-200 response in `error.message`.
-  return apiErrorMessage(error.message) ?? "The answer was interrupted. Please try again.";
+  return readApiError(error.message) ?? INTERRUPTED;
 }

@@ -39,7 +39,7 @@ const LIMIT_MESSAGES = {
   site: "This free service has reached its daily limit for all visitors. Please try again later.",
 };
 
-/** 429 for a blocked request. The UI adds the link to the resume, as for every error. */
+/** 429 for a blocked request. The UI adds the resume and contact details, as for every error. */
 export function rateLimitedResponse({
   scope,
   retryAfterSeconds,
@@ -49,11 +49,16 @@ export function rateLimitedResponse({
   return response;
 }
 
+/** Covers an outage and a used-up quota, because the providers do not tell us when to return. */
+const AI_BUSY_MESSAGE = "No AI service can answer right now. Please try again in a few minutes.";
+
 /** Turns an exception into a response that gives nothing away. `route` names it in the log. */
 export function failureResponse(error: unknown, request: Request, route: string): Response {
   if (request.signal.aborted) return new Response(null, { status: 499 }); // client left
   if (error instanceof AllProvidersFailedError) {
-    return errorResponse(503, "ai_busy", "The AI is busy. Please try again in a minute.");
+    // No attempt at all means no API key: a setup mistake that would otherwise look like traffic.
+    if (error.attempts.length === 0) console.error(`${route}_error no_llm_provider_configured`);
+    return errorResponse(503, "ai_busy", AI_BUSY_MESSAGE);
   }
   // Name only: messages of unexpected errors could contain user text.
   console.error(`${route}_error ${error instanceof Error ? error.name : "unknown"}`);

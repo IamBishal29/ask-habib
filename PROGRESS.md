@@ -2,9 +2,9 @@
 
 ## Current
 - Milestone: M4 Protection (M1, M2, M3 done)
-- Issue: #19 scope guard and prompt injection, PR open, waiting for review
-- Branch: `feat/19-scope-guard`
-- Next step: Syed merges the PR; `/next-task` starts #20 (AI busy fallback)
+- Issue: #20 AI busy fallback, PR open, waiting for review
+- Branch: `feat/20-ai-busy-fallback`
+- Next step: Syed merges the PR; `/next-task` starts #21 (anonymous question log), the last of M4
 - For #21: `lib/guardrails/log.ts` already logs `scope_declined` and `injection_flagged` without text
 - For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
   site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
@@ -12,7 +12,6 @@
   requirements (the limit is 15). A longer job description may be cut off, which means broken
   JSON, a retry and the fallback. Test a long one; raising the limit touches ADR 0002 and 0004
 - For #22: repeat each case; a single run hid an unstable one (`--repeat` in `evals/jd-match.ts`)
-- For #20: the chat's error box already links to `/resume`; the "AI busy" message is still plain
 - For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
 - For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
   AI/LLM tools". Consider a prompt rule against such hedging, with an eval run
@@ -82,6 +81,9 @@
 - #19: `lib/guardrails/scope.ts` declines a message only if every part is clearly out of scope, with
   no LLM call; `injection.ts` marks visitor text as data and flags patterns in the log. Prompts
   `chat-system` v3 and `jd-match` v3: Groq 16/16 and 9/9 (3 runs). Gemini not scored on v3
+- #20: `components/service-error.tsx`, one error card for chat and JD match (resume, CV, contact),
+  driven by the API's error code; "Try again" only where it can help. Checked with the production
+  build without API keys. Missing keys are logged as `no_llm_provider_configured`
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -132,3 +134,4 @@
 - 2026-12-15: #16 follow-up merged (PR #41); #17 JD match page PR opened
 - 2026-12-15: #17 merged (PR #42, M3 done); #18 rate limiting PR opened
 - 2026-12-15: #18 merged (PR #43); #19 scope guard PR opened
+- 2026-12-15: #19 merged (PR #44); #20 AI busy fallback PR opened

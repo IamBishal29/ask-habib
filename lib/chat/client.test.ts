@@ -76,17 +76,20 @@ describe("toRequestMessages", () => {
 describe("describeError", () => {
   it("shows our own API errors as written", () => {
     const body = { error: { code: "ai_busy", message: "The AI is busy." } };
-    expect(describeError(new Error(JSON.stringify(body)))).toBe("The AI is busy.");
+    expect(describeError(new Error(JSON.stringify(body)))).toEqual(body.error);
   });
 
   it.each(["<html>504 at 10.0.0.1</html>", "null", '{"error":{"message":5}}'])(
     "never shows an unknown body: %s",
     (body) => {
-      expect(describeError(new Error(body))).toBe("The answer was interrupted. Please try again.");
+      expect(describeError(new Error(body))).toEqual({
+        code: "unknown",
+        message: "The answer was interrupted. Please try again.",
+      });
     },
   );
 
   it("explains a network failure", () => {
-    expect(describeError(new TypeError("Failed to fetch"))).toMatch(/connection/);
+    expect(describeError(new TypeError("Failed to fetch")).code).toBe("network");
   });
 });
