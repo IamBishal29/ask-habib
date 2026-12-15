@@ -22,6 +22,8 @@
     "@ai-sdk/groq": "^4.0.94",
     "@ai-sdk/react": "^4.0.201",
     "@base-ui/react": "^1.9.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "ai": "^7.1.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

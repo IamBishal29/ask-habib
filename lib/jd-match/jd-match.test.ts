@@ -6,6 +6,7 @@ import { loadKnowledgeBase, renderSections, type KnowledgeBase } from "@/lib/kno
 import type { LlmProvider } from "@/lib/llm";
 import { fakeObjectProvider } from "@/lib/llm/fake-provider";
 import { buildJdMatchPrompt } from "@/lib/prompts";
+import type { RateLimiter } from "@/lib/ratelimit";
 
 import { createJdMatchHandler, type JdMatchGrounding } from "./handler";
 import { JD_LIMITS, type JdMatchResult } from "./types";
@@ -139,10 +140,17 @@ describe("verifyAssessment", () => {
 describe("POST /api/jd-match", () => {
   const jobDescription = "We are looking for an engineer who knows Rust and Terraform very well.";
 
-  function post(body: unknown, providers: LlmProvider[] = [], log = vi.fn()) {
+  const unlimited: RateLimiter = async () => ({ allowed: true });
+
+  function post(
+    body: unknown,
+    providers: LlmProvider[] = [],
+    { log = vi.fn(), limiter = unlimited } = {},
+  ) {
     const handler = createJdMatchHandler({
       providers: () => providers,
       grounding: async () => grounding,
+      limiter,
       log,
     });
     return handler(
@@ -176,7 +184,7 @@ describe("POST /api/jd-match", () => {
   ])("falls back to the next provider on %s", async (_, bad) => {
     const log = vi.fn();
     const providers = [fakeObjectProvider("groq", bad), fakeObjectProvider("gemini", answer())];
-    const response = await post({ jobDescription }, providers, log);
+    const response = await post({ jobDescription }, providers, { log });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       matches: [],
@@ -188,6 +196,26 @@ describe("POST /api/jd-match", () => {
       expect.objectContaining({ event: "llm_usage", provider: "gemini" }),
     );
     expect(JSON.stringify(log.mock.calls)).not.toContain("Terraform"); // no user text in logs
+  });
+
+  it("answers 429 without calling a provider when the limit is reached", async () => {
+    const limiter = vi.fn<RateLimiter>(async () => ({
+      allowed: false,
+      scope: "visitor",
+      retryAfterSeconds: 90,
+    }));
+    const provider = fakeObjectProvider("groq", answer());
+    const response = await post({ jobDescription }, [provider], { limiter });
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("90");
+    expect(await response.json()).toMatchObject({
+      error: { code: "rate_limited", message: expect.stringMatching(/daily limit/) },
+    });
+    expect(provider.model.doGenerateCalls).toHaveLength(0);
+
+    limiter.mockClear();
+    expect((await post({}, [provider], { limiter })).status).toBe(400);
+    expect(limiter).not.toHaveBeenCalled(); // a malformed request costs the visitor nothing
   });
 
   it("retries bad JSON once on the same provider, because the next try is often fine", async () => {

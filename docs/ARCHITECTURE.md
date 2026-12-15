@@ -63,7 +63,7 @@ flowchart TB
 | `lib/knowledge` | Load `knowledge/` at build/boot, validate with Zod, expose sections by ID, render the prompt context | Vitest: schema, token budget |
 | `lib/llm` | One `LlmProvider` interface over the Vercel AI SDK; Groq primary, Gemini fallback; timeout, one retry on 5xx, usage logging | Vitest with a fake provider |
 | `lib/guardrails` | Scope guard (salary, ID, personal, off-topic), prompt-injection handling, citation validation, number check | Vitest |
-| `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis | Vitest with a fake store |
+| `lib/ratelimit` | Per-IP and global daily caps in Upstash Redis; allows requests if Redis fails ([ADR 0007](decisions/0007-rate-limits.md)) | Vitest with a fake store |
 | `prompts/`, `lib/prompts` | System prompts as Markdown files with a version header; the loader validates it and builds the chat prompt | Vitest; evals |
 | `lib/jd-match` | `/api/jd-match` handler; checks the model's quotes against the knowledge base | Route tests with a fake LLM; `pnpm evals:jd` |
 | `lib/api` | Shared by the routes: body validation and error responses | Route tests |

@@ -1,9 +1,10 @@
 import { z } from "zod";
 
-import { failureResponse, parseBody } from "@/lib/api/http";
+import { failureResponse, parseBody, rateLimitedResponse } from "@/lib/api/http";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import { completeObject, createJsonProviders, type LlmLogger, type LlmProvider } from "@/lib/llm";
 import { buildJdMatchPrompt, type SystemPrompt } from "@/lib/prompts";
+import { lazyUpstashLimiter, type RateLimiter } from "@/lib/ratelimit";
 
 import { JD_LIMITS } from "./types";
 import { assessmentSchema, verifyAssessment } from "./verify";
@@ -22,6 +23,7 @@ export interface JdMatchGrounding {
 export interface JdMatchDeps {
   providers: () => LlmProvider[];
   grounding: () => Promise<JdMatchGrounding>;
+  limiter: RateLimiter;
   log?: LlmLogger;
 }
 
@@ -30,6 +32,9 @@ export function createJdMatchHandler(deps: JdMatchDeps) {
   return async function POST(request: Request): Promise<Response> {
     const body = await parseBody(request, jdMatchRequestSchema);
     if (!body.ok) return body.response;
+    // After validation, so that a malformed request does not cost the visitor a question.
+    const limit = await deps.limiter(request);
+    if (!limit.allowed) return rateLimitedResponse(limit);
     try {
       const { kb, prompt } = await deps.grounding();
       const assessment = await completeObject(
@@ -65,4 +70,5 @@ function loadGrounding(): Promise<JdMatchGrounding> {
 export const defaultJdMatchDeps: JdMatchDeps = {
   providers: () => createJsonProviders(),
   grounding: loadGrounding,
+  limiter: lazyUpstashLimiter("jd-match"),
 };

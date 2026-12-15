@@ -1,8 +1,9 @@
 import type { z } from "zod";
 
 import { AllProvidersFailedError } from "@/lib/llm";
+import type { RateLimitDecision } from "@/lib/ratelimit";
 
-export type ApiErrorCode = "invalid_request" | "ai_busy" | "internal_error";
+export type ApiErrorCode = "invalid_request" | "rate_limited" | "ai_busy" | "internal_error";
 
 /** JSON body of every non-200 response. */
 export interface ApiError {
@@ -31,6 +32,21 @@ export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Prom
   const result = schema.safeParse(json);
   if (result.success) return { ok: true, data: result.data };
   return invalid(result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`));
+}
+
+const LIMIT_MESSAGES = {
+  visitor: "You have reached the daily limit for this free service. Please try again later.",
+  site: "This free service has reached its daily limit for all visitors. Please try again later.",
+};
+
+/** 429 for a blocked request. The UI adds the link to the resume, as for every error. */
+export function rateLimitedResponse({
+  scope,
+  retryAfterSeconds,
+}: Extract<RateLimitDecision, { allowed: false }>): Response {
+  const response = errorResponse(429, "rate_limited", LIMIT_MESSAGES[scope]);
+  response.headers.set("retry-after", String(retryAfterSeconds));
+  return response;
 }
 
 /** Turns an exception into a response that gives nothing away. `route` names it in the log. */
