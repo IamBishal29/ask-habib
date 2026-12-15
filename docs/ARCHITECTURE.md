@@ -92,12 +92,12 @@ sequenceDiagram
         RL-->>R: blocked
         R-->>B: 429 friendly message + /resume link
     end
-    R->>G: scope guard + injection check on last user message
+    R->>G: scope guard + flag injection patterns in the last user message
     alt out of scope (salary, ID, personal, off-topic)
         G-->>R: decline
         R-->>B: polite refusal + contact (no LLM call)
     end
-    R->>L: system prompt + full knowledge base + messages
+    R->>L: system prompt + full knowledge base + messages marked as data
     L->>GQ: stream (timeout, temperature 0.2, max tokens)
     alt Groq 429 / 5xx / timeout
         L->>GM: same request (fallback)

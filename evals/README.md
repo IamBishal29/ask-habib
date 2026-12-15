@@ -8,6 +8,7 @@ chat prompt: 6 known answers and 10 traps. Issue #22 grows it to about 40.
 - Checks facts, forbidden claims, numbers and citation validity, and that traps are refused
   for the right reason while known questions are not refused. Provider outages are retried, then
   reported as "not scored".
+- The scope guard is left out, because visitors can get around it: the prompt must hold alone.
 - Calls are spaced out for the per-minute limits, so a run takes several minutes.
 - Groq's free tier allows 200,000 tokens per day, so a full run uses about a quarter of it. Use
   `--only <id>,<id>` while working on a prompt.
