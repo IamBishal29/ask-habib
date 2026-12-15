@@ -14,5 +14,7 @@ Response: `JdMatchResult` (`types.ts`, safe to import in the browser):
 Errors are the same JSON as `/api/chat`: 400 `invalid_request`, 503 `ai_busy`, 500
 `internal_error`. The job description is never logged.
 
+`client.ts` is the browser side: length check, request and safe error texts.
+
 `verify.ts` holds the rules and has no I/O. Known limit: it proves that a quote exists, not that
 it fits the requirement. `pnpm evals:jd` measures that.

@@ -134,6 +134,9 @@ a stream: `{ matches[], notEvidenced[], gaps[], citations[] }`.
 3. A requirement that exactly equals a listed skill or technology is always a match, whatever the
    model said. Listed skills that the job description names but the model skipped are added.
 
+The page `/jd-match` (`components/jd-match`) is static and shows the three lists separately, with
+each quote next to a link to its resume section. It never shows a score.
+
 Broken JSON is retried once and then goes to the next provider. See
 [ADR 0006](decisions/0006-jd-match-quotes-and-model.md).
 
