@@ -2,11 +2,13 @@
 
 ## Current
 - Milestone: M3 Chat UI (M1, M2 done)
-- Issue: #16 JD match route merged (PR #40); follow-up fix PR open, waiting for review
-- Branch: `fix/16-jd-match-completeness`
-- Next step: Syed merges the fix PR; `/next-task` starts #17 (JD match page), the last issue of M3
-- For #17: types and limits for the browser are in `lib/jd-match/types.ts`. All lists empty =
-  no requirements found. Quotes can be a whole paragraph, so shorten them on screen. Say that a gap means "not in his profile", not "he lacks it"
+- Issue: #17 JD match page, PR open, waiting for review (last issue of M3)
+- Branch: `feat/17-jd-match-page`
+- Next step: Syed merges the PR; `/next-task` starts #18 (rate limiting, M4). It needs a free
+  Upstash account and its keys
+- For #18 or #22: in a real run the JD match used 846 of its 900 output tokens for 11
+  requirements (the limit is 15). A longer job description may be cut off, which means broken
+  JSON, a retry and the fallback. Test a long one; raising the limit touches ADR 0002 and 0004
 - For #18: Groq allows 100 requests/day per model and 1,000 output tokens/minute, where the
   request's maximum counts (ADR 0004). That is only 1-2 answers per minute before the fallback
 - For #22: repeat each case; a single run hid an unstable one (`--repeat` in `evals/jd-match.ts`)
@@ -70,6 +72,9 @@
   for JSON only (ADR 0006, Syed's decision). After the merge: good fit was only 2/5 stable, so
   listed skill names are now also looked up in the job description, prompt `jd-match` v2. Groq
   over 3 runs: 3/3 good fit, 3/3 poor fit, no false match under injection. Gemini not scored on v2. Shared `lib/api/http.ts`; bad JSON is retried once
+- #17: `/jd-match` page (`components/jd-match`, `lib/jd-match/client.ts`): matches with quotes and
+  source chips, "not evidenced" and gaps as separate lists, no score. Linked from the header and
+  the welcome screen. Shared `components/section-chip.tsx` and `lib/api/error-message.ts`
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -117,3 +122,4 @@
 - 2026-12-14: #14 merged; #15 resume page PR opened
 - 2026-12-14: #15 merged; #16 JD match route PR opened
 - 2026-12-14: #16 merged (PR #40); follow-up fix for skipped requirements opened
+- 2026-12-15: #16 follow-up merged (PR #41); #17 JD match page PR opened
