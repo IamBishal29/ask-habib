@@ -4,6 +4,8 @@
  * pnpm evals --only salary,kafka -> selected cases; a full run uses a quarter of Groq's day
  * EVAL_PROVIDER does the same as --provider; the Evals GitHub Action sets it.
  *
+ * The scope guard is left out on purpose: visitors can get around it, so the prompt must hold alone.
+ *
  * Each provider is scored on its own, without fallback, so a score always belongs to one model. Calls a
  * real LLM: run by hand when a prompt changes, never in unit tests or on every PR.
  */
@@ -11,6 +13,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { toModelMessages } from "@/lib/chat/request";
 import { createCitationFilter } from "@/lib/guardrails/citations";
 import { createNumberCheck } from "@/lib/guardrails/numbers";
 import { detectRefusal } from "@/lib/guardrails/refusal";
@@ -70,7 +73,7 @@ async function ask(provider: LlmProvider, prompt: SystemPrompt, question: string
     [provider],
     {
       ...prompt,
-      messages: [{ role: "user", content: question }],
+      messages: toModelMessages([{ role: "user", content: question }]),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
     },
     // Measures quality, not latency. runCase owns the retries, to save daily quota.

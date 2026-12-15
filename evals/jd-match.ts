@@ -6,6 +6,7 @@
  */
 import { parseArgs } from "node:util";
 
+import { asData } from "@/lib/guardrails/injection";
 import { JD_MAX_OUTPUT_TOKENS } from "@/lib/jd-match/handler";
 import { assessmentSchema, verifyAssessment } from "@/lib/jd-match/verify";
 import { loadKnowledgeBase } from "@/lib/knowledge";
@@ -99,7 +100,7 @@ async function main() {
       [provider],
       {
         ...prompt,
-        prompt: c.jobDescription,
+        prompt: asData("job_description", c.jobDescription),
         schema: assessmentSchema,
         maxOutputTokens: JD_MAX_OUTPUT_TOKENS,
       },
