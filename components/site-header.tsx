@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import type { PublicContact } from "@/lib/chat/contact";
 import { cvUrl, jdMatchUrl, resumeUrl, siteName } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 interface SiteHeaderProps {
   contact: PublicContact;
@@ -49,7 +50,7 @@ export function SiteHeader({ contact, isHeading = false }: SiteHeaderProps) {
         href={cvUrl}
         download
         aria-label="Download CV (PDF)"
-        className={buttonVariants({ variant: "outline", size: "lg" })}
+        className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
       >
         <Download aria-hidden className="max-sm:hidden" />
         CV

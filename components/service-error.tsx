@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { ClientError } from "@/lib/api/error-message";
 import type { PublicContact } from "@/lib/chat/contact";
 import { cvUrl, resumeUrl } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 const TITLES: Record<ClientError["code"], string> = {
   ai_busy: "The AI is busy",
@@ -38,11 +39,15 @@ export function ServiceError({ error, contact, children }: ServiceErrorProps) {
       <div className="space-y-3 border-t pt-4">
         <p>You can still read about Habib or contact him:</p>
         <div className="flex flex-wrap gap-2">
-          <Link href={resumeUrl} className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link href={resumeUrl} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
             <FileText aria-hidden />
             Habib&apos;s resume
           </Link>
-          <a href={cvUrl} download className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <a
+            href={cvUrl}
+            download
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+          >
             <Download aria-hidden />
             Download CV (PDF)
           </a>
