@@ -55,8 +55,8 @@ export function Results({ result, contact, headingRef }: ResultsProps) {
                 {groupBySection(evidence).map(([sectionId, quotes]) => (
                   <Source
                     key={sectionId}
-                    // For a listed skill the quote is only its name, which is already shown.
-                    quotes={quotes.filter((q) => q.toLowerCase() !== requirement.toLowerCase())}
+                    quotes={quotes}
+                    requirement={requirement}
                     citation={citations.get(sectionId)}
                   />
                 ))}
@@ -141,14 +141,25 @@ function groupBySection(evidence: Evidence[]): [sectionId: string, quotes: strin
   return [...groups].map(([sectionId, quotes]) => [sectionId, [...quotes]]);
 }
 
-function Source({ quotes, citation }: { quotes: string[]; citation?: Citation }) {
+interface SourceProps {
+  quotes: string[];
+  requirement: string;
+  citation?: Citation;
+}
+
+function Source({ quotes, requirement, citation }: SourceProps) {
+  // For a listed skill the quote is only its name. Say so instead of repeating the word.
+  const isName = (quote: string) => quote.toLowerCase() === requirement.toLowerCase();
   return (
     <li className="space-y-2">
-      {quotes.map((quote) => (
-        <blockquote key={quote} className="text-muted-foreground border-l-2 pl-3 wrap-anywhere">
-          “{shortenQuote(quote)}”
-        </blockquote>
-      ))}
+      {quotes.some(isName) && <p className="text-muted-foreground">Named in this section</p>}
+      {quotes
+        .filter((quote) => !isName(quote))
+        .map((quote) => (
+          <blockquote key={quote} className="text-muted-foreground border-l-2 pl-3 wrap-anywhere">
+            “{shortenQuote(quote)}”
+          </blockquote>
+        ))}
       {citation && (
         <div className="flex">
           <SectionChip citation={citation} />

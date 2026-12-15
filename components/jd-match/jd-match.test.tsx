@@ -61,6 +61,7 @@ describe("JdMatch", () => {
     expect(matches.getByText("“Built REST APIs”")).toBeTruthy();
     expect(matches.getByText("“Designed the API”")).toBeTruthy();
     expect(matches.getAllByText(/Docker/)).toHaveLength(1); // the quote would only repeat it
+    expect(matches.getAllByText("Named in this section")).toHaveLength(1);
     expect(matches.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/resume#proj-shop",
       "/resume#skill-ops",
