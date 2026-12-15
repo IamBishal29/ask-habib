@@ -1,5 +1,7 @@
 import { DefaultChatTransport } from "ai";
 
+import { apiErrorMessage, NETWORK_ERROR } from "@/lib/api/error-message";
+
 import type { ChatUIMessage } from "./events";
 import { CHAT_LIMITS } from "./limits";
 import type { ChatMessage } from "./request";
@@ -36,19 +38,7 @@ export function createChatTransport() {
  * written; anything else (an HTML error page, SDK internals) gets a generic message.
  */
 export function describeError(error: Error): string {
-  if (error instanceof TypeError) {
-    return "Could not reach the server. Please check your connection and try again.";
-  }
+  if (error instanceof TypeError) return NETWORK_ERROR;
+  // The SDK puts the response body of a non-200 response in `error.message`.
   return apiErrorMessage(error.message) ?? "The answer was interrupted. Please try again.";
-}
-
-/** The SDK puts the response body of a non-200 response in `error.message`. */
-function apiErrorMessage(body: string): string | undefined {
-  try {
-    const json = JSON.parse(body) as { error?: { message?: unknown } } | null;
-    const message = json?.error?.message;
-    return typeof message === "string" ? message : undefined;
-  } catch {
-    return undefined;
-  }
 }
