@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Mail } from "lucide-react";
+import { BriefcaseBusiness, Download, Mail } from "lucide-react";
 import Link from "next/link";
 
 import { ContactLinks } from "@/components/contact-links";
@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import type { PublicContact } from "@/lib/chat/contact";
-import { cvUrl, resumeUrl, siteName } from "@/lib/site";
+import { cvUrl, jdMatchUrl, resumeUrl, siteName } from "@/lib/site";
 
 interface SiteHeaderProps {
   contact: PublicContact;
@@ -19,7 +19,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ contact, isHeading = false }: SiteHeaderProps) {
   const Name = isHeading ? "h1" : "p";
   return (
-    <header className="flex items-center gap-1 border-b px-4 py-2 print:hidden">
+    <header className="flex items-center gap-1 border-b px-4 py-2 max-sm:px-3 print:hidden">
       <Name className="mr-auto text-lg font-semibold tracking-tight">
         <Link
           href="/"
@@ -30,6 +30,10 @@ export function SiteHeader({ contact, isHeading = false }: SiteHeaderProps) {
       </Name>
       <Link href={resumeUrl} className={buttonVariants({ variant: "ghost", size: "lg" })}>
         Resume
+      </Link>
+      <Link href={jdMatchUrl} className={buttonVariants({ variant: "ghost", size: "lg" })}>
+        <BriefcaseBusiness aria-hidden />
+        <span className="max-sm:sr-only">Job match</span>
       </Link>
       <Popover>
         <PopoverTrigger render={<Button variant="ghost" size="lg" />}>
@@ -47,7 +51,7 @@ export function SiteHeader({ contact, isHeading = false }: SiteHeaderProps) {
         aria-label="Download CV (PDF)"
         className={buttonVariants({ variant: "outline", size: "lg" })}
       >
-        <Download aria-hidden />
+        <Download aria-hidden className="max-sm:hidden" />
         CV
       </a>
       <ThemeToggle />

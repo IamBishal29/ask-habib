@@ -1,5 +1,8 @@
+import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { SUGGESTED_QUESTIONS } from "@/lib/chat/suggestions";
+import { jdMatchUrl } from "@/lib/site";
 
 /** The empty state: says what the bot knows and offers questions it can answer. */
 export function Welcome({ onAsk }: { onAsk: (question: string) => void }) {
@@ -27,6 +30,15 @@ export function Welcome({ onAsk }: { onAsk: (question: string) => void }) {
           </li>
         ))}
       </ul>
+      <p className="text-muted-foreground text-sm">
+        Hiring?{" "}
+        <Link
+          href={jdMatchUrl}
+          className="text-foreground focus-visible:ring-ring rounded-sm underline underline-offset-4 outline-none focus-visible:ring-3"
+        >
+          Compare your job description with his resume
+        </Link>
+      </p>
     </section>
   );
 }
