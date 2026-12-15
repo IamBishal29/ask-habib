@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "evals": "tsx evals/run.ts",
     "evals:jd": "tsx evals/jd-match.ts",
-    "ingest": "tsx scripts/ingest.ts"
+    "ingest": "tsx scripts/ingest.ts",
+    "questions": "tsx scripts/questions.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.138",

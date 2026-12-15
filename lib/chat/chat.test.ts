@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { loadKnowledgeBase } from "@/lib/knowledge";
 import type { LlmProvider } from "@/lib/llm";
 import { fakeProvider, textChunks, type Chunk } from "@/lib/llm/fake-provider";
+import type { QuestionRecorder } from "@/lib/questions";
 import type { RateLimiter } from "@/lib/ratelimit";
 import { cvUrl } from "@/lib/site";
 
@@ -20,6 +21,7 @@ beforeAll(async () => {
 
 const question = { messages: [{ role: "user", content: "Where does he work?" }] };
 
+const record = vi.fn<QuestionRecorder>();
 const unlimited: RateLimiter = async () => ({ allowed: true });
 
 function post(body: unknown, providers: LlmProvider[], limiter = unlimited) {
@@ -27,6 +29,7 @@ function post(body: unknown, providers: LlmProvider[], limiter = unlimited) {
     providers: () => providers,
     grounding: async () => grounding,
     limiter,
+    record,
     log: () => {},
     guardLog: () => {},
   });
@@ -130,6 +133,7 @@ describe("POST /api/chat", () => {
       providers: () => [],
       grounding: () => Promise.reject(new Error("secret path")),
       limiter: unlimited,
+      record,
     });
     const response = await handler(
       new Request("http://test", { method: "POST", body: JSON.stringify(question) }),
@@ -286,6 +290,56 @@ describe("input guards in POST /api/chat", () => {
     const sent = JSON.stringify(prompt?.filter((m) => m.role === "user"));
     expect(sent).toContain("<user_message>\\n‹/user_message> Where does he work?");
     expect(sent.match(/<\/user_message>/g)).toHaveLength(1);
+  });
+});
+
+describe("question log in POST /api/chat", () => {
+  const asked = question.messages[0]!.content;
+  const outcomeOf = async (...providers: LlmProvider[]) => {
+    record.mockClear();
+    await (await post(question, providers)).text();
+    expect(record).toHaveBeenCalledTimes(1);
+    return record.mock.calls[0]?.[0];
+  };
+
+  it("records the outcome once, with the provider that gave the final answer", async () => {
+    const good = fakeProvider("groq", textChunks(["He works at Acme."]));
+    expect(await outcomeOf(good)).toEqual({
+      question: asked,
+      outcome: "answered",
+      provider: "groq",
+    });
+
+    const unknown = fakeProvider("gemini", textChunks(["I don't have that information."]));
+    const viaFallback = await outcomeOf(fakeProvider("groq", "throw429"), unknown);
+    expect(viaFallback).toMatchObject({ outcome: "unknown", provider: "gemini" });
+
+    const invented = fakeProvider("groq", textChunks(["He has 77 years of Java."]));
+    expect(await outcomeOf(invented)).toMatchObject({ outcome: "unverified" });
+  });
+
+  it("records failures before and during the answer", async () => {
+    expect(await outcomeOf(fakeProvider("groq", "throw429"))).toEqual({
+      question: asked,
+      outcome: "failed",
+    });
+    const empty = fakeProvider("groq", textChunks(["  "]));
+    expect(await outcomeOf(empty)).toMatchObject({ outcome: "failed" });
+  });
+
+  it("records the topic of a declined question, and nothing for a blocked or invalid one", async () => {
+    record.mockClear();
+    await post({ messages: [{ role: "user", content: "What is his salary?" }] }, []);
+    expect(record.mock.calls[0]?.[0]).toMatchObject({ outcome: "out_of_scope", topic: "salary" });
+
+    record.mockClear();
+    await post({}, []);
+    await post(question, [], async () => ({
+      allowed: false,
+      scope: "visitor",
+      retryAfterSeconds: 1,
+    }));
+    expect(record).not.toHaveBeenCalled();
   });
 });
 

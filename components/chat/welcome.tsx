@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { SUGGESTED_QUESTIONS } from "@/lib/chat/suggestions";
+import { RETENTION_DAYS } from "@/lib/questions/retention";
 import { jdMatchUrl } from "@/lib/site";
 
 /** The empty state: says what the bot knows and offers questions it can answer. */
@@ -38,6 +39,10 @@ export function Welcome({ onAsk }: { onAsk: (question: string) => void }) {
         >
           Compare your job description with his resume
         </Link>
+      </p>
+      <p className="text-muted-foreground text-xs">
+        Questions are saved for up to {RETENTION_DAYS} days, without your IP address, to improve the
+        answers. Please leave out personal details.
       </p>
     </section>
   );
