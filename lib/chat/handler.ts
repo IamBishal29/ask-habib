@@ -4,7 +4,7 @@ import {
   type UIMessageStreamWriter,
 } from "ai";
 
-import { failureResponse, parseBody } from "@/lib/api/http";
+import { failureResponse, parseBody, rateLimitedResponse } from "@/lib/api/http";
 import { createCitationFilter } from "@/lib/guardrails/citations";
 import { createNumberCheck, type NumberCheck } from "@/lib/guardrails/numbers";
 import { detectRefusal } from "@/lib/guardrails/refusal";
@@ -23,6 +23,7 @@ import {
   type Prompt,
   type SystemPrompt,
 } from "@/lib/prompts";
+import { lazyUpstashLimiter, type RateLimiter } from "@/lib/ratelimit";
 import { cvUrl } from "@/lib/site";
 
 import { publicContact } from "./contact";
@@ -46,6 +47,7 @@ export interface ChatGrounding {
 export interface ChatDeps {
   providers: () => LlmProvider[];
   grounding: () => Promise<ChatGrounding>;
+  limiter: RateLimiter;
   log?: LlmLogger;
 }
 
@@ -54,6 +56,9 @@ export function createChatHandler(deps: ChatDeps) {
   return async function POST(request: Request): Promise<Response> {
     const body = await parseBody(request, chatRequestSchema);
     if (!body.ok) return body.response;
+    // After validation, so that a malformed request does not cost the visitor a question.
+    const limit = await deps.limiter(request);
+    if (!limit.allowed) return rateLimitedResponse(limit);
 
     try {
       const grounding = await deps.grounding();
@@ -192,4 +197,5 @@ export function loadGrounding(): Promise<ChatGrounding> {
 export const defaultChatDeps: ChatDeps = {
   providers: () => createProviders(),
   grounding: loadGrounding,
+  limiter: lazyUpstashLimiter("chat"),
 };

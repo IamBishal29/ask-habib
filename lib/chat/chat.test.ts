@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { loadKnowledgeBase } from "@/lib/knowledge";
 import type { LlmProvider } from "@/lib/llm";
 import { fakeProvider, textChunks, type Chunk } from "@/lib/llm/fake-provider";
+import type { RateLimiter } from "@/lib/ratelimit";
 import { cvUrl } from "@/lib/site";
 
 import { buildGrounding, createChatHandler, type ChatGrounding } from "./handler";
@@ -19,10 +20,13 @@ beforeAll(async () => {
 
 const question = { messages: [{ role: "user", content: "Where does he work?" }] };
 
-function post(body: unknown, providers: LlmProvider[]) {
+const unlimited: RateLimiter = async () => ({ allowed: true });
+
+function post(body: unknown, providers: LlmProvider[], limiter = unlimited) {
   const handler = createChatHandler({
     providers: () => providers,
     grounding: async () => grounding,
+    limiter,
     log: () => {},
   });
   return handler(
@@ -96,11 +100,32 @@ describe("POST /api/chat", () => {
     expect(await response.json()).toMatchObject({ error: { code: "ai_busy" } });
   });
 
+  it("answers 429 without calling a provider when the limit is reached", async () => {
+    const limiter = vi.fn<RateLimiter>(async () => ({
+      allowed: false,
+      scope: "visitor",
+      retryAfterSeconds: 90,
+    }));
+    const provider = fakeProvider("gemini", textChunks(["Hi"]));
+    const response = await post(question, [provider], limiter);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("90");
+    expect(await response.json()).toMatchObject({
+      error: { code: "rate_limited", message: expect.stringMatching(/daily limit/) },
+    });
+    expect(provider.model.doStreamCalls).toHaveLength(0);
+
+    limiter.mockClear();
+    expect((await post({}, [provider], limiter)).status).toBe(400);
+    expect(limiter).not.toHaveBeenCalled(); // a malformed request costs the visitor nothing
+  });
+
   it("hides the details of unexpected errors", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const handler = createChatHandler({
       providers: () => [],
       grounding: () => Promise.reject(new Error("secret path")),
+      limiter: unlimited,
     });
     const response = await handler(
       new Request("http://test", { method: "POST", body: JSON.stringify(question) }),
