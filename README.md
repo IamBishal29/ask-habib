@@ -51,6 +51,7 @@ lib/knowledge     load + validate the knowledge base (Zod), section IDs
 lib/llm           provider interface: Groq primary, Gemini fallback
 lib/guardrails    scope guard, injection handling, citation + number checks
 lib/ratelimit     Upstash Redis rate limits
+lib/questions     anonymous question log, read with `pnpm questions`
 prompts/          versioned prompt files
 knowledge/        reviewed knowledge base (knowledge/source/ is git-ignored)
 evals/            eval cases and runner

@@ -2,10 +2,12 @@
 
 ## Current
 - Milestone: M4 Protection (M1, M2, M3 done)
-- Issue: #20 AI busy fallback, PR open, waiting for review
-- Branch: `feat/20-ai-busy-fallback`
-- Next step: Syed merges the PR; `/next-task` starts #21 (anonymous question log), the last of M4
-- For #21: `lib/guardrails/log.ts` already logs `scope_declined` and `injection_flagged` without text
+- Issue: #21 anonymous question log, PR open, waiting for review (last issue of M4)
+- Branch: `feat/21-question-log`
+- Next step: Syed merges the PR; `/next-task` starts #22 (eval suite, M5)
+- After launch: read `pnpm questions` at least once a month, entries expire after 30 days
+- For #23: an end-to-end run with the Upstash keys set writes to the `development` question log and
+  counts toward the daily limits. Blank the keys for tests
 - For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
   site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
 - For #22: in a real run the JD match used 846 of its 900 output tokens for 11
@@ -84,6 +86,9 @@
 - #20: `components/service-error.tsx`, one error card for chat and JD match (resume, CV, contact),
   driven by the API's error code; "Try again" only where it can help. Checked with the production
   build without API keys. Missing keys are logged as `no_llm_provider_configured`
+- #21: `lib/questions` (ADR 0008, Syed's decisions): all chat questions, masked, 30 days, notice on
+  the welcome screen. Written with `after`, read with `pnpm questions`. Checked against the real
+  Upstash database, including the expiry. `lib/redis.ts` is shared with the rate limiter
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -135,3 +140,4 @@
 - 2026-12-15: #17 merged (PR #42, M3 done); #18 rate limiting PR opened
 - 2026-12-15: #18 merged (PR #43); #19 scope guard PR opened
 - 2026-12-15: #19 merged (PR #44); #20 AI busy fallback PR opened
+- 2026-12-15: #20 merged (PR #45); #21 question log PR opened (M4 complete after merge)
