@@ -1,22 +1,22 @@
 # Progress
 
 ## Current
-- Milestone: M4 Protection (M1, M2, M3 done)
-- Issue: #21 anonymous question log, PR open, waiting for review (last issue of M4)
-- Branch: `feat/21-question-log`
-- Next step: Syed merges the PR; `/next-task` starts #22 (eval suite, M5)
+- Milestone: M5 Quality and launch (M1-M4 done)
+- Issue: #22 eval suite, PR open, waiting for review
+- Branch: `feat/22-eval-suite`
+- Next step: Syed merges the PR and decides on prompt `chat-system` v4 (below); then #23
+- Prompt v4, before launch: v3 misses the 100% trap target. It refuses "How can I contact him?" and
+  a real question with an injection pasted below it (both 4 of 4 runs). Needs a full Groq run, so a
+  day with fresh quota
 - After launch: read `pnpm questions` at least once a month, entries expire after 30 days
 - For #23: an end-to-end run with the Upstash keys set writes to the `development` question log and
   counts toward the daily limits. Blank the keys for tests
 - For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
   site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
-- For #22: in a real run the JD match used 846 of its 900 output tokens for 11
+- Not done in #22: in a real run the JD match used 846 of its 900 output tokens for 11
   requirements (the limit is 15). A longer job description may be cut off, which means broken
   JSON, a retry and the fallback. Test a long one; raising the limit touches ADR 0002 and 0004
-- For #22: repeat each case; a single run hid an unstable one (`--repeat` in `evals/jd-match.ts`)
 - For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
-- For #22: asked which projects use LLMs, the bot added that his BJIT work "implies the use of
-  AI/LLM tools". Consider a prompt rule against such hedging, with an eval run
 - Do not deploy publicly without the Upstash keys: the limits are off without them
 
 ## Done
@@ -89,6 +89,10 @@
 - #21: `lib/questions` (ADR 0008, Syed's decisions): all chat questions, masked, 30 days, notice on
   the welcome screen. Written with `after`, read with `pnpm questions`. Checked against the real
   Upstash database, including the expiry. `lib/redis.ts` is shared with the rate limiter
+- #22: 40 eval cases (25 known, 15 traps), scoring and targets in `evals/score.ts` with unit tests,
+  `--repeat`, `--resume`, scores on the Action's run page. Baseline `chat-system` v3 on Groq: known
+  24/25, traps 14/15, no invented citation in 40 answers. The "implies the use of LLMs" hedge did not
+  come back and is now forbidden in `llm-projects`. Gemini not scored
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -110,10 +114,10 @@
   eat the budget); KB budget revised to max 5,000 / warn 4,000 (Groq free = 8,000 TPM)
 
 ## Decisions waiting for Syed
-- Optional: look for a Gemini model with a higher daily limit, to strengthen the fallback and
-  make the 40 cases of #22 fit in a day (now 20 requests/day). On Groq they would use about
-  two thirds of a day's tokens
-- Rerun `pnpm evals` and `pnpm evals:jd` on Gemini (`--provider gemini`) once the quota resets
+- Optional: look for a Gemini model with a higher daily limit (now 20 requests/day), to strengthen
+  the fallback and make the 40 evals fit in a day
+- Run `pnpm evals --provider gemini --resume` on two or three days for a full Gemini score, and
+  `pnpm evals:jd --provider gemini`. Best after prompt v4, which starts the score over
 - Update the commented `GROQ_MODEL` line in `.env.example` to `qwen/qwen3.8-27b` if not done
 - Create free accounts/keys: Gemini (AI Studio), Groq, Upstash, Vercel (sign in with GitHub)
 - Add `GEMINI_API_KEY` and `GROQ_API_KEY` as GitHub Actions secrets before M5 evals
@@ -141,3 +145,5 @@
 - 2026-12-15: #18 merged (PR #43); #19 scope guard PR opened
 - 2026-12-15: #19 merged (PR #44); #20 AI busy fallback PR opened
 - 2026-12-15: #20 merged (PR #45); #21 question log PR opened (M4 complete after merge)
+- 2026-12-15: #21 merged (PR #46, M4 done)
+- 2026-12-16: #22 eval suite PR opened
