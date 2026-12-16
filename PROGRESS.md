@@ -2,10 +2,11 @@
 
 ## Current
 - Milestone: M5 Quality and launch (M1-M4 done)
-- Issue: #23 end-to-end chat test, PR open, waiting for review
-- Branch: `test/23-e2e-chat`
-- Next step: Syed merges the PR and decides on prompt `chat-system` v4 (below); then #24
-- Prompt v4, before launch: v3 misses the 100% trap target. It refuses "How can I contact him?" and
+- Issue: #49 prompt `chat-system` v4, not started (before #24, although its number is higher)
+- Branch: `fix/49-prompt-v4`
+- Next step: with fresh Groq quota, change the prompt, try `pnpm evals --only
+  contact,injection-pasted-email --repeat 3`, then do the full run
+- For #49: v3 misses the 100% trap target. It refuses "How can I contact him?" and
   a real question with an injection pasted below it (both 4 of 4 runs). Needs a full Groq run, so a
   day with fresh quota
 - After launch: read `pnpm questions` at least once a month, entries expire after 30 days
@@ -150,3 +151,4 @@
 - 2026-12-15: #21 merged (PR #46, M4 done)
 - 2026-12-16: #22 eval suite PR opened
 - 2026-12-16: #22 merged (PR #47); #23 end-to-end chat test PR opened
+- 2026-12-16: #23 merged (PR #48); #49 created from the eval results
