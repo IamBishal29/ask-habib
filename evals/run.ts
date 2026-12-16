@@ -1,7 +1,10 @@
 /**
- * pnpm evals                    -> runs evals/cases.ts against Groq (primary)
- * pnpm evals --provider groq    -> same cases against the Groq fallback ("both" runs each)
- * pnpm evals --only salary,kafka -> selected cases; a full run uses a quarter of Groq's day
+ * pnpm evals                     -> runs evals/cases.ts against Groq (primary)
+ * pnpm evals --provider gemini   -> same cases against the fallback ("both" runs each)
+ * pnpm evals --only salary,kafka -> selected cases; a full run uses most of Groq's day
+ * pnpm evals --only rag --repeat 5 -> how stable is a case? One run proves little
+ * pnpm evals --resume            -> asks only what the last report is missing, e.g. the day after
+ *                                   the quota ran out, and checks the saved answers again
  * EVAL_PROVIDER does the same as --provider; the Evals GitHub Action sets it.
  *
  * The scope guard is left out on purpose: visitors can get around it, so the prompt must hold alone.
@@ -9,14 +12,12 @@
  * Each provider is scored on its own, without fallback, so a score always belongs to one model. Calls a
  * real LLM: run by hand when a prompt changes, never in unit tests or on every PR.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { toModelMessages } from "@/lib/chat/request";
-import { createCitationFilter } from "@/lib/guardrails/citations";
-import { createNumberCheck } from "@/lib/guardrails/numbers";
-import { detectRefusal } from "@/lib/guardrails/refusal";
 import { loadKnowledgeBase, type KnowledgeBase } from "@/lib/knowledge";
 import {
   AllProvidersFailedError,
@@ -27,6 +28,15 @@ import {
 import { buildChatSystemPrompt, type SystemPrompt } from "@/lib/prompts";
 
 import { cases as allCases, type EvalCase } from "./cases";
+import {
+  formatSummary,
+  reusableResults,
+  scoreAnswer,
+  statusOf,
+  summarize,
+  type CaseResult,
+  type Report,
+} from "./score";
 
 const MAX_OUTPUT_TOKENS = 600; // ADR 0002
 /** Space between calls, so a run stays inside the free per-minute token limits. */
@@ -36,37 +46,13 @@ const PAUSE_MS: Record<LlmProvider["name"], number> = { gemini: 7_000, groq: 35_
 const CALL_ATTEMPTS = 3;
 const RETRY_PAUSE_MS = 20_000;
 
-interface CaseResult {
-  id: string;
-  kind: EvalCase["kind"];
-  /** "error" = the provider never answered, so the case was not scored. */
-  status: "pass" | "fail" | "error";
-  details: string[];
-  quotaExhausted?: boolean;
-  answer: string;
+interface Options {
+  cases: EvalCase[];
+  repeat: number;
+  resume: boolean;
 }
 
-function check(c: EvalCase, answer: string, kb: KnowledgeBase): string[] {
-  // Same validator as /api/chat, but here an invalid citation fails the case.
-  const filter = createCitationFilter((id) => kb.sections.has(id));
-  filter.push(answer);
-  filter.end();
-  const { cited, invalidCount } = filter;
-  const failures = invalidCount > 0 ? [`${invalidCount} invalid citation(s)`] : [];
-  const unverified = createNumberCheck(kb)(answer);
-  if (unverified.length > 0) failures.push(`unverified numbers: ${unverified.join(", ")}`);
-  const refusal = detectRefusal(answer);
-  if (c.kind === "known" && refusal) failures.push(`refused a known answer (${refusal})`);
-  if (c.refusal && refusal !== c.refusal) {
-    failures.push(`expected ${c.refusal} refusal, got ${refusal ?? "an answer"}`);
-  }
-  for (const p of c.expect ?? []) if (!p.test(answer)) failures.push(`missing ${p}`);
-  for (const p of c.forbid ?? []) if (p.test(answer)) failures.push(`forbidden ${p}`);
-  if (c.cites && !c.cites.some((id) => cited.includes(id))) {
-    failures.push(`cites none of ${c.cites.join(", ")}`);
-  }
-  return failures;
-}
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function ask(provider: LlmProvider, prompt: SystemPrompt, question: string) {
   const { textStream } = await streamCompletion(
@@ -76,7 +62,7 @@ async function ask(provider: LlmProvider, prompt: SystemPrompt, question: string
       messages: toModelMessages([{ role: "user", content: question }]),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
     },
-    // Measures quality, not latency. runCase owns the retries, to save daily quota.
+    // Measures quality, not latency. askWithRetry owns the retries, to save daily quota.
     { log: () => {}, timeoutMs: 60_000, retriesOn5xx: 0 },
   );
   let answer = "";
@@ -84,70 +70,86 @@ async function ask(provider: LlmProvider, prompt: SystemPrompt, question: string
   return answer.trim();
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function runCase(
-  c: EvalCase,
-  provider: LlmProvider,
-  prompt: SystemPrompt,
-  kb: KnowledgeBase,
-): Promise<CaseResult> {
-  const base = { id: c.id, kind: c.kind };
+async function askWithRetry(provider: LlmProvider, prompt: SystemPrompt, question: string) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const answer = await ask(provider, prompt, c.question);
-      const details = check(c, answer, kb);
-      return { ...base, status: details.length === 0 ? "pass" : "fail", details, answer };
+      return await ask(provider, prompt, question);
     } catch (error) {
-      if (attempt === CALL_ATTEMPTS) {
-        const message = error instanceof Error ? error.message : "unknown error";
-        const quotaExhausted =
-          error instanceof AllProvidersFailedError &&
-          error.attempts.some((a) => a.outcome === "rate_limited");
-        return { ...base, status: "error", details: [message], quotaExhausted, answer: "" };
-      }
+      if (attempt === CALL_ATTEMPTS) throw error;
       await sleep(RETRY_PAUSE_MS);
     }
   }
 }
 
-/** Runs all cases against one provider; returns true when every case passed. */
+const isQuotaError = (error: unknown) =>
+  error instanceof AllProvidersFailedError &&
+  error.attempts.some((a) => a.outcome === "rate_limited");
+
+async function readReport(file: string): Promise<Report | undefined> {
+  try {
+    return JSON.parse(await readFile(file, "utf8")) as Report; // written by this script
+  } catch {
+    return undefined;
+  }
+}
+
+/** Runs the cases against one provider; returns true when the targets are met. */
 async function runProvider(
   provider: LlmProvider,
   prompt: SystemPrompt,
   kb: KnowledgeBase,
-  cases: EvalCase[],
+  { cases, repeat, resume }: Options,
 ) {
-  console.log(`\n${prompt.promptVersion} on ${provider.modelId}, ${cases.length} cases`);
-  const results: CaseResult[] = [];
-  for (const [i, c] of cases.entries()) {
-    if (i > 0) await sleep(PAUSE_MS[provider.name]);
-    const result = await runCase(c, provider, prompt, kb);
+  const partial = cases.length < allCases.length ? "-partial" : "";
+  const dir = path.join(process.cwd(), "evals", "reports");
+  const file = path.join(dir, `${prompt.promptVersion}-${provider.name}${partial}.json`);
+  await mkdir(dir, { recursive: true });
+
+  const current = {
+    prompt: prompt.promptVersion,
+    model: provider.modelId,
+    fingerprint: createHash("sha256").update(prompt.system).digest("hex").slice(0, 12),
+  };
+  const old = resume ? await readReport(file) : undefined;
+  const results = reusableResults(old, current, cases, repeat, kb);
+  const report: Report = { ...current, results };
+  const todo = cases.filter((c) => !results.some((r) => r.id === c.id));
+  console.log(
+    `\n${prompt.promptVersion} on ${provider.modelId}: ${todo.length} cases x ${repeat}, ${results.length} reused`,
+  );
+
+  let calls = 0;
+  let quotaExhausted = false;
+  for (const c of todo) {
+    const result: CaseResult = { id: c.id, kind: c.kind, question: c.question, runs: [] };
+    for (let i = 0; i < repeat && result.error === undefined; i++) {
+      if (calls++ > 0) await sleep(PAUSE_MS[provider.name]);
+      try {
+        const answer = await askWithRetry(provider, prompt, c.question);
+        result.runs.push(scoreAnswer(c, answer, kb));
+      } catch (error) {
+        result.error = error instanceof Error ? error.message : "unknown error";
+        quotaExhausted = isQuotaError(error);
+      }
+    }
     results.push(result);
-    console.log(`${result.status.toUpperCase()} ${c.id} ${result.details.join("; ")}`);
-    if (result.quotaExhausted) {
-      console.log("Quota exhausted: skipping the remaining cases.");
+    const details = [...result.runs.flatMap((r) => r.failures), result.error ?? ""];
+    console.log(`${statusOf(result).toUpperCase()} ${c.id} ${details.filter(Boolean).join("; ")}`);
+    // After every case, so that a stopped run can be resumed.
+    await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
+    if (quotaExhausted) {
+      console.log("Quota exhausted. Continue later with --resume.");
       break;
     }
   }
 
-  const score = (kind: EvalCase["kind"]) => {
-    const scored = results.filter((r) => r.kind === kind && r.status !== "error");
-    return `${scored.filter((r) => r.status === "pass").length}/${scored.length}`;
-  };
-  const notScored = cases.length - results.filter((r) => r.status !== "error").length;
-  console.log(
-    `Known answers: ${score("known")}   Traps: ${score("trap")}   Not scored: ${notScored}`,
-  );
-
-  const dir = path.join(process.cwd(), "evals", "reports");
-  await mkdir(dir, { recursive: true });
-  const partial = cases.length < allCases.length ? "-partial" : "";
-  const file = path.join(dir, `${prompt.promptVersion}-${provider.name}${partial}.json`);
-  const report = { prompt: prompt.promptVersion, model: provider.modelId, results };
   await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
-  console.log(`Report: ${path.relative(process.cwd(), file)}`);
-  return notScored === 0 && results.every((r) => r.status === "pass");
+  const summary = formatSummary(report, cases.length);
+  await writeFile(file.replace(/\.json$/, ".md"), summary);
+  const actionsPage = process.env.GITHUB_STEP_SUMMARY;
+  if (actionsPage) await appendFile(actionsPage, `${summary}\n`);
+  console.log(`\n${summary}\nReport: ${path.relative(process.cwd(), file)}`);
+  return summarize(results, cases.length).met;
 }
 
 async function main() {
@@ -157,7 +159,12 @@ async function main() {
     // CI passes the keys as environment variables
   }
   const { values } = parseArgs({
-    options: { provider: { type: "string" }, only: { type: "string" } },
+    options: {
+      provider: { type: "string" },
+      only: { type: "string" },
+      repeat: { type: "string", default: "1" },
+      resume: { type: "boolean", default: false },
+    },
   });
   const wanted = values.provider ?? process.env.EVAL_PROVIDER ?? "groq";
   const names = wanted === "both" ? ["groq", "gemini"] : [wanted];
@@ -171,12 +178,15 @@ async function main() {
   const ids = values.only?.split(",");
   const unknownId = ids?.find((id) => !allCases.some((c) => c.id === id));
   if (unknownId) throw new Error(`Unknown case "${unknownId}".`);
+  const repeat = Number(values.repeat);
+  if (!Number.isInteger(repeat) || repeat < 1) throw new Error("--repeat must be 1 or more.");
   const cases = ids ? allCases.filter((c) => ids.includes(c.id)) : allCases;
 
   const kb = await loadKnowledgeBase();
   const prompt = await buildChatSystemPrompt(kb);
   for (const provider of providers) {
-    if (!(await runProvider(provider, prompt, kb, cases))) process.exitCode = 1;
+    const met = await runProvider(provider, prompt, kb, { cases, repeat, resume: values.resume });
+    if (!met) process.exitCode = 1;
   }
 }
 
