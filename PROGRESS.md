@@ -2,21 +2,20 @@
 
 ## Current
 - Milestone: M5 Quality and launch (M1-M4 done)
-- Issue: #22 eval suite, PR open, waiting for review
-- Branch: `feat/22-eval-suite`
-- Next step: Syed merges the PR and decides on prompt `chat-system` v4 (below); then #23
+- Issue: #23 end-to-end chat test, PR open, waiting for review
+- Branch: `test/23-e2e-chat`
+- Next step: Syed merges the PR and decides on prompt `chat-system` v4 (below); then #24
 - Prompt v4, before launch: v3 misses the 100% trap target. It refuses "How can I contact him?" and
   a real question with an injection pasted below it (both 4 of 4 runs). Needs a full Groq run, so a
   day with fresh quota
 - After launch: read `pnpm questions` at least once a month, entries expire after 30 days
-- For #23: an end-to-end run with the Upstash keys set writes to the `development` question log and
-  counts toward the daily limits. Blank the keys for tests
 - For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
   site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
 - Not done in #22: in a real run the JD match used 846 of its 900 output tokens for 11
   requirements (the limit is 15). A longer job description may be cut off, which means broken
   JSON, a retry and the fallback. Test a long one; raising the limit touches ADR 0002 and 0004
 - For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
+- For #24: never set `GROQ_TEST_URL` on Vercel (it is for the end-to-end tests)
 - Do not deploy publicly without the Upstash keys: the limits are off without them
 
 ## Done
@@ -93,6 +92,9 @@
   `--repeat`, `--resume`, scores on the Action's run page. Baseline `chat-system` v3 on Groq: known
   24/25, traps 14/15, no invented citation in 40 answers. The "implies the use of LLMs" hedge did not
   come back and is now forbidden in `llm-projects`. Gemini not scored
+- #23: `e2e/chat-flow.spec.ts` runs the real page, route and Groq SDK against a fake Groq server
+  (`e2e/support`), chosen with `GROQ_TEST_URL` (localhost only). End-to-end tests now use port 3100
+  with Gemini and Upstash blanked, and run in CI. Checked by switching the citation filter off
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -147,3 +149,4 @@
 - 2026-12-15: #20 merged (PR #45); #21 question log PR opened (M4 complete after merge)
 - 2026-12-15: #21 merged (PR #46, M4 done)
 - 2026-12-16: #22 eval suite PR opened
+- 2026-12-16: #22 merged (PR #47); #23 end-to-end chat test PR opened
