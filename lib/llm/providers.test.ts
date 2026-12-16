@@ -26,6 +26,21 @@ describe("createProviders", () => {
   it("returns no providers when no keys are set", () => {
     expect(createProviders({})).toEqual([]);
   });
+
+  it("accepts a test server on this machine only, so our key cannot be sent elsewhere", () => {
+    const withUrl = (GROQ_TEST_URL: string) =>
+      createProviders({ GROQ_API_KEY: "q", GROQ_TEST_URL });
+    expect(withUrl("http://127.0.0.1:3101")).toHaveLength(1);
+    expect(withUrl("")).toHaveLength(1);
+    for (const url of [
+      "https://evil.example/v1",
+      "http://localhost.evil.example",
+      "http://localhost@evil.example",
+      "not a url",
+    ]) {
+      expect(() => withUrl(url)).toThrow();
+    }
+  });
 });
 
 describe("createJsonProviders", () => {

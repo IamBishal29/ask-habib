@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Answers in the browser, so no LLM is called. #23 adds a test through the real route. */
+/** Answers in the browser, so no LLM is called. `chat-flow.spec.ts` goes through the real route. */
 async function mockAnswer(page: Page, delta: string, extra: object = {}) {
   const checks = { invalidCitations: 0, unverifiedNumbers: [] };
   const events = [
