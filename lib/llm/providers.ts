@@ -51,6 +51,20 @@ const GROQ_JSON_OPTIONS: ProviderOptions = { groq: { reasoningEffort: "low" } };
 type Env = Record<string, string | undefined>;
 
 /**
+ * Lets the end-to-end tests put a fake Groq server in place of the real one. Only this machine is
+ * accepted: anywhere else, the setting would send our API key and the questions to a stranger.
+ */
+function groqTestUrl(env: Env): string | undefined {
+  const url = env.GROQ_TEST_URL;
+  if (!url) return undefined;
+  const { protocol, hostname } = new URL(url);
+  if (protocol !== "http:" || !["localhost", "127.0.0.1"].includes(hostname)) {
+    throw new Error("GROQ_TEST_URL must be an http URL on localhost.");
+  }
+  return url;
+}
+
+/**
  * Providers in fallback order: Groq first, then Gemini (ADR 0004). A provider without an API key is
  * skipped. Server-only: keys come from environment variables, never from the client.
  */
@@ -58,7 +72,7 @@ export function createProviders(env: Env = process.env): LlmProvider[] {
   const providers: LlmProvider[] = [];
   if (env.GROQ_API_KEY) {
     const modelId = env.GROQ_MODEL || DEFAULT_MODELS.groq;
-    const groq = createGroq({ apiKey: env.GROQ_API_KEY });
+    const groq = createGroq({ apiKey: env.GROQ_API_KEY, baseURL: groqTestUrl(env) });
     providers.push({ name: "groq", modelId, model: groq(modelId) });
   }
   if (env.GEMINI_API_KEY) {

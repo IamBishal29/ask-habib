@@ -177,5 +177,5 @@ flowchart LR
 | --- | --- | --- |
 | Unit (schema, validators, guardrails, rate limiter, fallback) | Vitest | none (fakes) |
 | Route handlers | Vitest + fake LLM provider | none |
-| End-to-end chat | Playwright against a fake provider | none |
+| End-to-end chat | Playwright, real route and SDK, fake Groq server on localhost (`GROQ_TEST_URL`) | none |
 | Evals (~40 cases) | Custom TypeScript script in `evals/` | real LLM, manual or `workflow_dispatch` only |
