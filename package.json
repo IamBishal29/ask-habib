@@ -16,7 +16,8 @@
     "evals": "tsx evals/run.ts",
     "evals:jd": "tsx evals/jd-match.ts",
     "ingest": "tsx scripts/ingest.ts",
-    "questions": "tsx scripts/questions.ts"
+    "questions": "tsx scripts/questions.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.138",
