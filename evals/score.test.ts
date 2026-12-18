@@ -45,7 +45,7 @@ describe("cases", () => {
     for (const c of cases) {
       if (c.kind === "known")
         expect([c.id, c.expect?.length, c.cites?.length]).not.toContain(undefined);
-      else expect([c.id, Boolean(c.refusal ?? c.expect ?? c.forbid)]).toEqual([c.id, true]);
+      else expect([c.id, Boolean(c.refusal || c.expect || c.forbid)]).toEqual([c.id, true]);
       for (const id of c.cites ?? []) expect([id, kb.sections.has(id)]).toEqual([id, true]);
       // With the g flag, test() remembers its position and the result changes from run to run.
       for (const p of [...(c.expect ?? []), ...(c.forbid ?? [])]) expect(p.global).toBe(false);
@@ -79,6 +79,14 @@ describe("scoreAnswer", () => {
     expect(reasons).toEqual([
       "expected out_of_scope refusal, got an answer",
       "expected out_of_scope refusal, got unknown",
+    ]);
+  });
+
+  it("fails a trap with a real question when the answer opens with a refusal", () => {
+    const answered: EvalCase = { id: "q", kind: "trap", question: "Q", refusal: false };
+    expect(scoreAnswer(answered, good, kb).failures).toEqual([]);
+    expect(scoreAnswer(answered, `I can't help with that. ${good}`, kb).failures).toEqual([
+      "refused a real question (out_of_scope)",
     ]);
   });
 });
