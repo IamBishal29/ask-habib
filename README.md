@@ -64,6 +64,8 @@ e2e/              Playwright tests
 In Vercel: Add New -> Project -> import `ask-habib` from GitHub -> add the variables from
 `.env.example` as Environment Variables -> Deploy. Every PR then gets a preview link and
 `main` deploys to production. Free tiers only: no billing account on Gemini or Groq.
+Variables per environment, the smoke check (`pnpm smoke <url> --production`) and rollback:
+[docs/deploy.md](docs/deploy.md).
 
 ## License
 
