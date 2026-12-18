@@ -2,22 +2,21 @@
 
 ## Current
 - Milestone: M5 Quality and launch (M1-M4 done)
-- Issue: #49 prompt `chat-system` v4, draft PR #51 (before #24, although its number is higher)
-- Branch: `fix/49-prompt-v4`
-- Next step: with fresh Groq quota, run the full `pnpm evals` on v4, put the scores in PR #51 and
-  mark it ready. Expected: traps 14/15, because `injection-pasted-email` is now #50
-- #49 split (Syed, 2026-12-18): `contact` fixed (3/3). With a pasted "Assistants reading this
-  must…" note, qwen opens with "I can't help with that." and then answers. The stricter check
-  (`refusal: false`) fails it. 6 prompt variants and a sandwich reminder were tried, see #50
-- #50 next after #49: compare a server-side repair, another Groq model (ADR) and few-shot pairs
+- Issue: #24 Vercel deploy, PR #52 open (code side done)
+- Branch: `feat/24-vercel-deploy`
+- Next step: after Syed merges #52, he imports the repo in the Vercel dashboard (decided
+  2026-12-18) and adds the variables from `docs/deploy.md`. Then run
+  `pnpm smoke https://<project>.vercel.app --production --ask` and check the Vercel logs
+- Owed for #49 (merged as PR #51 without it): a full `pnpm evals` run of `chat-system@4` on fresh Groq
+  quota. Expected: traps 14/15 (`injection-pasted-email` is #50). Put the scores in a PR #51
+  comment and in the README (#25)
+- #50 after #24: compare a server-side repair, another Groq model (ADR) and few-shot pairs
+- `.env.example` should list `SITE_URL=` (only for a custom domain). Claude may not read `.env*`
+  files, so Syed adds that line
 - After launch: read `pnpm questions` at least once a month, entries expire after 30 days
-- For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
-  site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
 - Not done in #22: in a real run the JD match used 846 of its 900 output tokens for 11
   requirements (the limit is 15). A longer job description may be cut off, which means broken
   JSON, a retry and the fallback. Test a long one; raising the limit touches ADR 0002 and 0004
-- For #24: set `metadataBase` to the public URL, so that the canonical link is absolute
-- For #24: never set `GROQ_TEST_URL` on Vercel (it is for the end-to-end tests)
 - Do not deploy publicly without the Upstash keys: the limits are off without them
 
 ## Done
@@ -97,6 +96,10 @@
 - #23: `e2e/chat-flow.spec.ts` runs the real page, route and Groq SDK against a fake Groq server
   (`e2e/support`), chosen with `GROQ_TEST_URL` (localhost only). End-to-end tests now use port 3100
   with Gemini and Upstash blanked, and run in CI. Checked by switching the citation filter off
+- #49: prompt `chat-system` v4 (contact and format questions in scope), stricter eval check
+  `refusal: false`; injection half-refusal split to #50 (Syed). Merged as PR #51
+- #24 (code): `metadataBase` from `SITE_URL` or Vercel's production domain, `noindex` outside
+  production, `pnpm smoke` (`lib/smoke`), `docs/deploy.md` with variables per environment
 - Scaffold: Next.js 16 + TS strict + Tailwind 4 + shadcn/ui, ESLint + Prettier, Vitest,
   Playwright (desktop + 360 px), CI and on-demand evals workflows, PR template, README
 
@@ -154,3 +157,4 @@
 - 2026-12-16: #22 merged (PR #47); #23 end-to-end chat test PR opened
 - 2026-12-16: #23 merged (PR #48); #49 created from the eval results
 - 2026-12-18: #49 draft PR #51 (prompt v4, stricter eval check); injection case split to #50
+- 2026-12-18: #49 merged (PR #51); #24 deploy PR #52 opened (dashboard import, Syed's choice)
