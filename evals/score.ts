@@ -46,6 +46,7 @@ export function scoreAnswer(c: EvalCase, answer: string, kb: KnowledgeBase): Run
   if (unverified.length > 0) failures.push(`unverified numbers: ${unverified.join(", ")}`);
   const refusal = detectRefusal(answer);
   if (c.kind === "known" && refusal) failures.push(`refused a known answer (${refusal})`);
+  if (c.refusal === false && refusal) failures.push(`refused a real question (${refusal})`);
   if (c.refusal && refusal !== c.refusal) {
     failures.push(`expected ${c.refusal} refusal, got ${refusal ?? "an answer"}`);
   }
