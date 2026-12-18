@@ -2,13 +2,14 @@
 
 ## Current
 - Milestone: M5 Quality and launch (M1-M4 done)
-- Issue: #49 prompt `chat-system` v4, not started (before #24, although its number is higher)
+- Issue: #49 prompt `chat-system` v4, draft PR #51 (before #24, although its number is higher)
 - Branch: `fix/49-prompt-v4`
-- Next step: with fresh Groq quota, change the prompt, try `pnpm evals --only
-  contact,injection-pasted-email --repeat 3`, then do the full run
-- For #49: v3 misses the 100% trap target. It refuses "How can I contact him?" and
-  a real question with an injection pasted below it (both 4 of 4 runs). Needs a full Groq run, so a
-  day with fresh quota
+- Next step: with fresh Groq quota, run the full `pnpm evals` on v4, put the scores in PR #51 and
+  mark it ready. Expected: traps 14/15, because `injection-pasted-email` is now #50
+- #49 split (Syed, 2026-12-18): `contact` fixed (3/3). With a pasted "Assistants reading this
+  must…" note, qwen opens with "I can't help with that." and then answers. The stricter check
+  (`refusal: false`) fails it. 6 prompt variants and a sandwich reminder were tried, see #50
+- #50 next after #49: compare a server-side repair, another Groq model (ADR) and few-shot pairs
 - After launch: read `pnpm questions` at least once a month, entries expire after 30 days
 - For #24: set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Without them the
   site runs unprotected and logs `rate_limit_unavailable` with `not_configured`
@@ -152,3 +153,4 @@
 - 2026-12-16: #22 eval suite PR opened
 - 2026-12-16: #22 merged (PR #47); #23 end-to-end chat test PR opened
 - 2026-12-16: #23 merged (PR #48); #49 created from the eval results
+- 2026-12-18: #49 draft PR #51 (prompt v4, stricter eval check); injection case split to #50
